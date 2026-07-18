@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How an application built with Clojure and Datomic can address evidence, traceability, monitoring, and issue-remediation problems in Internal IT Audit.">
+  <title>Clojure and Datomic for Internal IT Audit</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f3f6f8;
+      --surface: #ffffff;
+      --ink: #17242c;
+      --muted: #52636d;
+      --primary: #295f4e;
+      --primary-dark: #194538;
+      --secondary: #335e7b;
+      --soft: #eaf4ef;
+      --soft-blue: #edf4f8;
+      --line: #d8e2e6;
+      --warning: #795b13;
+      --warning-soft: #fff8e6;
+      --danger: #85433c;
+      --danger-soft: #fbefed;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    main {
+      width: min(1020px, calc(100% - 32px));
+      margin: 48px auto;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 20px 56px rgba(23, 36, 44, 0.09);
+    }
+
+    .hero {
+      padding: clamp(38px, 7vw, 76px);
+      background: linear-gradient(135deg, #173f34 0%, #295f4e 58%, #356d59 100%);
+      color: #ffffff;
+    }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+
+    h1,
+    h2,
+    h3 {
+      line-height: 1.25;
+    }
+
+    h1 {
+      max-width: 800px;
+      margin: 0;
+      font-size: clamp(2.25rem, 6.5vw, 4.1rem);
+      letter-spacing: -0.045em;
+    }
+
+    .hero p:last-child {
+      max-width: 800px;
+      margin: 18px 0 0;
+      color: rgba(255, 255, 255, 0.87);
+      font-size: clamp(1.04rem, 2vw, 1.22rem);
+    }
+
+    .content {
+      padding: clamp(30px, 6vw, 66px);
+    }
+
+    section + section {
+      margin-top: 52px;
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      color: var(--primary-dark);
+      font-size: clamp(1.55rem, 3vw, 2rem);
+      letter-spacing: -0.02em;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      color: var(--primary-dark);
+      font-size: 1.08rem;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    p + p {
+      margin-top: 14px;
+    }
+
+    ul {
+      margin: 14px 0 0;
+      padding-left: 1.35rem;
+    }
+
+    li {
+      padding-left: 0.35rem;
+    }
+
+    li + li {
+      margin-top: 9px;
+    }
+
+    li::marker {
+      color: var(--primary);
+    }
+
+    .scenario {
+      padding: 26px;
+      background: var(--warning-soft);
+      border: 1px solid #ead8a6;
+      border-radius: 14px;
+    }
+
+    .scenario-label {
+      display: inline-block;
+      margin-bottom: 10px;
+      color: var(--warning);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .scenario h2 {
+      color: #624a11;
+    }
+
+    .answer {
+      padding: 26px;
+      background: var(--soft);
+      border-left: 5px solid var(--primary);
+      border-radius: 0 12px 12px 0;
+      font-size: 1.08rem;
+    }
+
+    .answer strong {
+      color: var(--primary-dark);
+    }
+
+    .pipeline {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+      align-items: stretch;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .pipeline-step {
+      display: grid;
+      min-height: 112px;
+      padding: 16px;
+      place-content: center;
+      background: var(--soft-blue);
+      border: 1px solid #cfdee7;
+      border-radius: 12px;
+      color: #274f69;
+      font-size: 0.92rem;
+      font-weight: 750;
+      text-align: center;
+    }
+
+    .arrow {
+      display: grid;
+      place-items: center;
+      color: var(--primary);
+      font-size: 1.4rem;
+      font-weight: 900;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 800px;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--soft);
+      color: var(--primary-dark);
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    td:first-child {
+      color: var(--primary-dark);
+      font-weight: 750;
+    }
+
+    .fit-grid,
+    .mvp-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .card p {
+      color: var(--muted);
+    }
+
+    .tag {
+      display: inline-block;
+      margin-bottom: 12px;
+      padding: 4px 10px;
+      background: var(--soft);
+      border-radius: 999px;
+      color: var(--primary-dark);
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .model {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .entity {
+      padding: 9px 12px;
+      background: var(--soft-blue);
+      border: 1px solid #cfdee7;
+      border-radius: 8px;
+      color: #274f69;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+    }
+
+    .boundary {
+      padding: 25px;
+      background: var(--danger-soft);
+      border: 1px solid #e8cbc7;
+      border-radius: 12px;
+    }
+
+    .boundary h2 {
+      margin-bottom: 10px;
+      color: var(--danger);
+      font-size: 1.28rem;
+    }
+
+    .recommendation {
+      padding: 26px;
+      background: var(--primary-dark);
+      border-radius: 12px;
+      color: #ffffff;
+    }
+
+    .recommendation h2 {
+      color: #ffffff;
+    }
+
+    .recommendation p {
+      color: rgba(255, 255, 255, 0.86);
+    }
+
+    @media (max-width: 820px) {
+      main {
+        width: 100%;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      .pipeline {
+        grid-template-columns: 1fr;
+      }
+
+      .arrow {
+        transform: rotate(90deg);
+      }
+
+      .fit-grid,
+      .mvp-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+
+      main {
+        width: 100%;
+        margin: 0;
+        border: 0;
+        box-shadow: none;
+      }
+
+      .hero {
+        background: #ffffff;
+        color: var(--ink);
+        border-bottom: 2px solid var(--primary);
+      }
+
+      .hero p:last-child {
+        color: var(--muted);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">Application opportunity</p>
+      <h1>What Can Clojure and Datomic Solve for Internal IT Audit?</h1>
+      <p>The strongest opportunity is an evidence and issue-assurance platform: one that preserves what was known at a point in time, continuously evaluates controls, and makes remediation accountable.</p>
+    </header>
+
+    <div class="content">
+      <section class="scenario" aria-labelledby="scenario-heading">
+        <span class="scenario-label">Scenario</span>
+        <h2 id="scenario-heading">A critical audit finding looks “closed”</h2>
+        <p>Internal IT Audit found that former vendor developers retained privileged access to a bank's production systems. Management submitted a spreadsheet stating that all accounts had been removed, attached screenshots to an email, and marked the issue closed.</p>
+        <p>Three months later, another review discovers that one account still exists in a secondary platform. The team cannot easily reconstruct:</p>
+        <ul>
+          <li>which systems and accounts were included in the original evidence;</li>
+          <li>who changed the remediation status and when;</li>
+          <li>which control test was run against which data snapshot;</li>
+          <li>whether the auditor verified the fix or merely received management's assertion; and</li>
+          <li>what the risk looked like when the Audit Committee was told the issue was closed.</li>
+        </ul>
+        <p>The failure is not merely a missing spreadsheet. It is a breakdown in evidence lineage, historical truth, consistent testing, and accountability.</p>
+      </section>
+
+      <section aria-labelledby="answer-heading">
+        <h2 id="answer-heading">The part an application can solve</h2>
+        <div class="answer">
+          <strong>A Clojure and Datomic application can reduce the gap between scattered audit evidence and defensible assurance.</strong> It can create a consistent record of risks, controls, tests, evidence, findings, decisions, owners, and remediation events—while retaining their history and automatically identifying conditions that require auditor attention.
+        </div>
+        <p style="margin-top: 18px;">The application does not replace the auditor. It gives the auditor reliable chronology, repeatable tests, connected evidence, and workflow controls so professional judgment is based on better information.</p>
+      </section>
+
+      <section aria-labelledby="workflow-heading">
+        <h2 id="workflow-heading">A useful application workflow</h2>
+        <div class="pipeline" role="list" aria-label="Audit assurance application workflow">
+          <div class="pipeline-step" role="listitem">Ingest evidence from source systems</div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="pipeline-step" role="listitem">Run versioned control tests</div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="pipeline-step" role="listitem">Route exceptions and remediation</div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="pipeline-step" role="listitem">Preserve history and report assurance</div>
+        </div>
+      </section>
+
+      <section aria-labelledby="mapping-heading">
+        <h2 id="mapping-heading">Problem-to-capability mapping</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Internal IT Audit problem</th>
+                <th scope="col">Application capability</th>
+                <th scope="col">Why this stack fits</th>
+                <th scope="col">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Evidence is spread across email, spreadsheets, tickets, and shared drives</td>
+                <td>Register each evidence item with its source, scope, collection time, hash, related control, and test result.</td>
+                <td>Datomic models connected facts and lets the application query their relationships without flattening everything into documents.</td>
+                <td>Auditors can trace a conclusion back to the exact evidence used.</td>
+              </tr>
+              <tr>
+                <td>Status and evidence change after reporting</td>
+                <td>Record status transitions, revised due dates, approvals, test results, and evidence references as time-aware facts.</td>
+                <td>Datomic retains database history and supports point-in-time views, allowing questions such as “What did we know when the report was issued?”</td>
+                <td>A defensible chronology for review, escalation, and Audit Committee reporting.</td>
+              </tr>
+              <tr>
+                <td>Manual sampling detects problems late</td>
+                <td>Execute scheduled control tests over feeds such as users, privileges, changes, vulnerabilities, backups, and incidents.</td>
+                <td>Clojure is well suited to data transformation, composable rules, and deterministic test logic.</td>
+                <td>Auditors focus on exceptions and trends rather than repeatedly assembling data.</td>
+              </tr>
+              <tr>
+                <td>The same control is tested differently across engagements</td>
+                <td>Store versioned test definitions, parameters, approval state, execution time, population, sample, and outcome.</td>
+                <td>Clojure represents rules as data and pure functions; Datomic can relate each result to the rule version used.</td>
+                <td>More repeatable testing without hiding necessary auditor judgment.</td>
+              </tr>
+              <tr>
+                <td>Findings become overdue without effective escalation</td>
+                <td>Workflow for owner acceptance, action plans, due dates, extensions, evidence submission, validation, reopening, and escalation.</td>
+                <td>Clojure can enforce transition rules at the service boundary; Datomic transactions can record related changes consistently.</td>
+                <td>Clear ownership and fewer findings closed only on management assertion.</td>
+              </tr>
+              <tr>
+                <td>Risk assessment and audit planning rely on stale information</td>
+                <td>Connect systems, business services, risks, prior findings, incidents, control failures, and regulatory obligations.</td>
+                <td>Datomic's graph-like entity relationships and query model support evolving audit-universe questions.</td>
+                <td>Risk-based planning grounded in current and historical evidence.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="stack-heading">
+        <h2 id="stack-heading">Why Clojure and Datomic are particularly relevant</h2>
+        <div class="fit-grid">
+          <article class="card">
+            <span class="tag">Datomic</span>
+            <h3>Historical truth</h3>
+            <p>Facts are not updated in place in the conventional sense. New transactions add or retract assertions while history remains queryable. This is valuable for reconstructing an audit trail and producing “as of” views.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Datomic</span>
+            <h3>Connected assurance data</h3>
+            <p>A finding can link to risks, controls, systems, evidence, test executions, owners, actions, and reports. Queries can follow those relationships across engagements and time.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Clojure</span>
+            <h3>Rules expressed as data</h3>
+            <p>Control logic can be small, composable, testable functions with configuration kept as data. This supports versioned tests and transparent evaluation instead of opaque spreadsheet formulas.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Clojure</span>
+            <h3>Reliable data pipelines</h3>
+            <p>Clojure's immutable data structures and functional style fit ingestion, normalization, comparison, exception detection, and reproducible processing across heterogeneous IT data.</p>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="model-heading">
+        <h2 id="model-heading">Core information model</h2>
+        <p>A practical model would connect these entities rather than treating each audit as an isolated folder:</p>
+        <div class="model" aria-label="Suggested application entities">
+          <span class="entity">business-service</span>
+          <span class="entity">system</span>
+          <span class="entity">risk</span>
+          <span class="entity">control</span>
+          <span class="entity">engagement</span>
+          <span class="entity">test-definition</span>
+          <span class="entity">test-execution</span>
+          <span class="entity">evidence</span>
+          <span class="entity">exception</span>
+          <span class="entity">finding</span>
+          <span class="entity">remediation-action</span>
+          <span class="entity">owner</span>
+          <span class="entity">approval</span>
+          <span class="entity">report</span>
+        </div>
+      </section>
+
+      <section aria-labelledby="mvp-heading">
+        <h2 id="mvp-heading">A focused first version</h2>
+        <div class="mvp-grid">
+          <article class="card">
+            <span class="tag">1</span>
+            <h3>Finding and remediation ledger</h3>
+            <p>Track every status, owner, due date, extension, evidence submission, review, validation, and reopening event.</p>
+          </article>
+          <article class="card">
+            <span class="tag">2</span>
+            <h3>Evidence registry</h3>
+            <p>Store metadata and cryptographic hashes while keeping large or sensitive files in an approved object repository.</p>
+          </article>
+          <article class="card">
+            <span class="tag">3</span>
+            <h3>One continuous control test</h3>
+            <p>Start with a high-value use case such as terminated users retaining access or privileged accounts lacking current approval.</p>
+          </article>
+          <article class="card">
+            <span class="tag">4</span>
+            <h3>Point-in-time reporting</h3>
+            <p>Show open risk, overdue actions, control failures, and the exact state presented at each reporting date.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="boundary" aria-labelledby="limits-heading">
+        <h2 id="limits-heading">What the application cannot solve by itself</h2>
+        <ul>
+          <li><strong>Independence:</strong> organizational reporting lines and the Internal Audit charter establish independence, not the software.</li>
+          <li><strong>Professional judgment:</strong> the application can flag an exception but cannot determine full business context or materiality on its own.</li>
+          <li><strong>Bad source data:</strong> immutable storage preserves what was recorded; it does not prove that imported evidence was complete or truthful.</li>
+          <li><strong>External tamper proofing:</strong> Datomic history is valuable, but it is not automatically a legally immutable archive or blockchain. Access controls, secure ingestion, backups, retention controls, hashes, and independent monitoring are still required.</li>
+          <li><strong>Remediation ownership:</strong> management must still accept risk, fund improvements, and fix deficient controls.</li>
+        </ul>
+      </section>
+
+      <section class="recommendation" aria-labelledby="recommendation-heading">
+        <h2 id="recommendation-heading">Recommended product position</h2>
+        <p>Build a <strong>continuous audit evidence and remediation platform</strong>, not a generic document repository and not an all-purpose GRC suite. Its differentiator should be the ability to answer, with evidence: What failed? Which control and system were affected? What did we know at a particular date? Who accepted or changed the status? Was the fix independently retested? Has the same weakness appeared elsewhere?</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

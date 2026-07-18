@@ -1,0 +1,777 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=21mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{float}
+
+\usetikzlibrary{arrows.meta,backgrounds,calc,fit,positioning,shapes.geometric}
+
+\definecolor{AuditGreen}{HTML}{285F4D}
+\definecolor{AuditDark}{HTML}{173F33}
+\definecolor{AuditBlue}{HTML}{315F78}
+\definecolor{AuditGold}{HTML}{7A5B10}
+\definecolor{AuditRed}{HTML}{88433B}
+\definecolor{SoftGreen}{HTML}{EAF4EF}
+\definecolor{SoftBlue}{HTML}{EDF4F8}
+\definecolor{SoftGold}{HTML}{FFF7E4}
+\definecolor{SoftRed}{HTML}{FBEFED}
+\definecolor{LineGray}{HTML}{CAD6D0}
+\definecolor{TextGray}{HTML}{4E5E57}
+\definecolor{CodeBackground}{HTML}{F5F7F6}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=AuditGreen,
+  urlcolor=AuditBlue,
+  citecolor=AuditGreen,
+  pdftitle={Audit Time Machine: Small Clojure and Datomic System Design},
+  pdfauthor={Codex},
+  pdfsubject={A single-process prototype for temporal audit finding history}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Audit Time Machine}
+\rhead{Small-System Design}
+\cfoot{\thepage}
+
+\setlist[itemize]{leftmargin=1.4em,itemsep=3pt,topsep=5pt}
+\setlist[enumerate]{leftmargin=1.6em,itemsep=3pt,topsep=5pt}
+\renewcommand{\arraystretch}{1.22}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\lstdefinelanguage{Clojure}{
+  morekeywords={def,defn,fn,let,if,when,cond,cond->,case,do,ns,require,throw},
+  sensitive=true,
+  morecomment=[l]{;},
+  morestring=[b]"
+}
+\lstset{
+  language=Clojure,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{CodeBackground},
+  frame=single,
+  rulecolor=\color{LineGray},
+  keywordstyle=\color{AuditGreen}\bfseries,
+  commentstyle=\color{TextGray}\itshape,
+  stringstyle=\color{AuditBlue},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  tabsize=2,
+  xleftmargin=4pt,
+  xrightmargin=4pt
+}
+
+\tikzset{
+  component/.style={
+    draw=AuditGreen,
+    fill=SoftGreen,
+    rounded corners=2mm,
+    align=center,
+    minimum height=11mm,
+    text width=34mm,
+    font=\small
+  },
+  datastore/.style={
+    cylinder,
+    shape border rotate=90,
+    aspect=0.23,
+    draw=AuditBlue,
+    fill=SoftBlue,
+    align=center,
+    minimum height=15mm,
+    text width=31mm,
+    font=\small
+  },
+  external/.style={
+    draw=AuditGold,
+    fill=SoftGold,
+    rounded corners=2mm,
+    align=center,
+    minimum height=11mm,
+    text width=32mm,
+    font=\small
+  },
+  boundary/.style={draw=LineGray,dashed,rounded corners=3mm,inner sep=6mm},
+  flow/.style={-{Latex[length=2.2mm]},thick,draw=TextGray},
+  dataflow/.style={-{Latex[length=2.2mm]},thick,dashed,draw=AuditBlue}
+}
+
+\newcommand{\decision}[1]{%
+  \begin{center}
+    \fcolorbox{AuditGreen}{SoftGreen}{%
+      \parbox{0.91\textwidth}{\textbf{Design decision.} #1}%
+    }
+  \end{center}
+}
+
+\newcommand{\limitnote}[1]{%
+  \begin{center}
+    \fcolorbox{AuditGold}{SoftGold}{%
+      \parbox{0.91\textwidth}{\textbf{Prototype boundary.} #1}%
+    }
+  \end{center}
+}
+
+\title{%
+  \vspace{-12mm}
+  \textcolor{AuditDark}{\Huge\bfseries Audit Time Machine}\\[3mm]
+  \Large A Small Clojure and Datomic System Design
+}
+\author{Prototype design for demonstrating temporal IT audit records}
+\date{18 July 2026\\Version 1.0}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This document designs a deliberately small application that proves one idea: an audit finding can have a truthful current state and a separately reproducible historical state. A former contractor's repository-access finding is closed with evidence, later evidence causes it to be reopened, and the application still reconstructs exactly what was known at closure time. The implementation is one Clojure process using Datomic Local, Ring, Reitit, server-rendered HTML, and local evidence files identified by SHA-256. It is a learning prototype, not a production audit platform.
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+\section{The First Problem}
+
+Build a system that answers one question:
+
+\begin{quote}
+\textbf{Why was this IT audit finding closed, based on which evidence, and what did the record look like at that moment?}
+\end{quote}
+
+The demonstration uses finding \texttt{F-001}: a former contractor still has administrator access to a source-code repository. A system owner removes the account and submits evidence. A reviewer closes the finding. Later, evidence reveals access to a second repository, so the reviewer reopens it.
+
+The application must show, without contradiction:
+
+\begin{itemize}
+  \item \textbf{Current:} \texttt{F-001} is reopened because access remains elsewhere.
+  \item \textbf{As of closure:} \texttt{F-001} was closed using the evidence and scope known at the closure transaction.
+  \item \textbf{History:} the ordered facts explain both decisions, their evidence, actors, reasons, and times.
+\end{itemize}
+
+\decision{Build a single-process ``finding closure time machine.'' Do not build a generic GRC system, continuous-audit pipeline, or enterprise deployment. The visible proof is the side-by-side current and as-of-closure view.}
+
+\subsection{Success condition}
+
+In a five-minute demo, the user can:
+
+\begin{enumerate}
+  \item create \texttt{F-001};
+  \item add remediation evidence \texttt{E-001};
+  \item close the finding and capture the Datomic transaction basis;
+  \item add later evidence \texttt{E-002} and reopen the finding;
+  \item show the current \texttt{:reopened} state;
+  \item query the closure basis and show the earlier \texttt{:closed} state with \texttt{E-001}; and
+  \item show the complete ordered history without maintaining a custom audit-log table.
+\end{enumerate}
+
+\section{Scope and Constraints}
+
+\subsection{In scope}
+
+\begin{itemize}
+  \item Four commands: create finding, add evidence, close, and reopen.
+  \item Three read views: current, as-of transaction, and full history.
+  \item One closure rule: evidence, reviewer, reason, and declared scope are required.
+  \item Manual entry of findings and evidence.
+  \item Small local files stored outside Datomic, with metadata and SHA-256 stored as facts.
+  \item One local Clojure/JVM process and one browser.
+  \item Automated tests for pure rules and temporal database behavior.
+\end{itemize}
+
+\subsection{Out of scope}
+
+\begin{itemize}
+  \item Datomic Pro or Cloud, clustering, containers, Kubernetes, high availability, and disaster recovery.
+  \item Kafka, event-driven integrations, scheduled jobs, and source-system connectors.
+  \item Enterprise SSO, multi-tenancy, complex authorization, and separation-of-duties enforcement.
+  \item WORM object storage, legal holds, digital signatures, and regulated retention.
+  \item A configurable workflow engine, generic rules language, dashboards, analytics, or machine learning.
+\end{itemize}
+
+\limitnote{The prototype demonstrates temporal facts and reproducible application decisions. It does not prove that submitted evidence is complete or truthful, it does not provide tamper-proof storage, and its typed actor is not a production-grade authenticated identity.}
+
+\section{Small-System Architecture}
+
+The entire application runs in one JVM. Datomic Local is embedded in that process and uses a configured local storage directory. Evidence files are copied into an application-owned directory; Datomic stores only their identity, hash, path, collection time, and declared scope.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.94\textwidth}{!}{%
+\begin{tikzpicture}[node distance=13mm and 17mm]
+  \node[external] (browser) {Browser\\server-rendered pages};
+  \node[component, right=of browser] (http) {Ring + Reitit\\routes and handlers};
+  \node[component, right=of http] (app) {Application Layer\\commands and queries};
+  \node[component, right=of app] (domain) {Pure Domain\\rules and tx values};
+
+  \node[datastore, below=20mm of app] (datomic) {Datomic Local\\facts and history};
+  \node[datastore, right=of datomic] (files) {Evidence Directory\\files by UUID};
+  \node[external, below=18mm of datomic] (tests) {clojure.test\\rules + temporal tests};
+
+  \draw[flow] (browser) -- node[above,font=\scriptsize]{HTTP} (http);
+  \draw[flow] (http) -- (app);
+  \draw[flow] (app) -- (domain);
+  \draw[flow] (app) -- node[left,font=\scriptsize]{Client API} (datomic);
+  \draw[flow] (app) -- node[right,font=\scriptsize]{stream + hash} (files);
+  \draw[dataflow] (tests) -- (domain);
+  \draw[dataflow] (tests) -- (datomic);
+
+  \begin{scope}[on background layer]
+    \node[boundary,fit=(http)(app)(domain)(datomic)(files),label={[font=\bfseries\color{AuditDark}]above:One Clojure/JVM process}] {};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{Single-process prototype architecture}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Responsibilities}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{31mm}YY}
+\toprule
+\textbf{Part} & \textbf{Responsibility} & \textbf{Must not do} \\
+\midrule
+HTTP/UI & Forms, route parameters, validation display, redirects, three temporal views. & Contain audit transition logic or decide a status directly. \\
+Application & Load facts, call pure rules, build transactions, save evidence, choose current/as-of/history database values. & Hide I/O inside domain functions. \\
+Domain & Return validation errors or immutable transaction data from ordinary Clojure values. & Read Datomic, files, clocks, or HTTP requests. \\
+Datomic Local & Store facts, relationships, transaction provenance, current values, and queryable history. & Store evidence binaries. \\
+Evidence directory & Retain the small demonstration files named by generated UUID. & Claim WORM or regulated durability. \\
+\bottomrule
+\end{tabularx}
+\caption{Component boundaries}
+\end{table}
+
+\section{Recommended Stack}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{28mm}L{42mm}Y}
+\toprule
+\textbf{Concern} & \textbf{Recommendation} & \textbf{Reason} \\
+\midrule
+Runtime & Clojure 1.12.x on JDK 21 LTS & Current functional JVM baseline; immutable maps make domain commands and results easy to inspect and test. \\
+Build & Clojure CLI, \texttt{deps.edn}, \texttt{tools.build} & Official, small build path with no additional project tool required \cite{clojure-cli}. \\
+Database & Datomic Local, durable local storage & Embedded, no server setup, Client API, and support for as-of and history queries. Datomic describes it as best suited for small single-process applications \cite{datomic-local}. \\
+HTTP & Ring + Reitit & Small data-driven routing and middleware surface; routes can be represented as Clojure data \cite{reitit}. \\
+HTML & Hiccup-style server-rendered markup & No Node toolchain or client application is needed for forms and temporal views. \\
+Validation & Plain Clojure functions first & Four commands do not justify a general rules framework. Add Malli only when request shape validation becomes repetitive. \\
+Testing & \texttt{clojure.test} & Built in and sufficient for pure rules, command tests, and Datomic Local integration tests. \\
+Logging & Structured maps serialized by an SLF4J backend & Correlate requests and commands; do not log file contents. A single console/file target is enough. \\
+\bottomrule
+\end{tabularx}
+\caption{Minimal technology choices}
+\end{table}
+
+Pin exact library versions in \texttt{deps.edn} after running the prototype's tests. Avoid copying version numbers from this design into a long-lived build baseline.
+
+\section{Fact Model}
+
+Figure~\ref{fig:fact-model} shows the complete logical model. A decision references the finding and one or more evidence items. The same Datomic transaction changes the finding's current status and records the decision plus provenance.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.82\textwidth}{!}{%
+\begin{tikzpicture}[node distance=15mm and 21mm]
+  \node[component] (finding) {Finding\\\texttt{F-001}};
+  \node[component, left=of finding] (evidence) {Evidence\\\texttt{E-001}, \texttt{E-002}};
+  \node[component, right=of finding] (decision) {Decision\\close or reopen};
+  \node[component, above=of decision] (actor) {Actor\\reviewer name};
+  \node[component, below=of decision] (tx) {Transaction\\time + request ID};
+  \node[external, below=of evidence] (file) {Local Evidence File\\path + SHA-256};
+
+  \draw[flow] (decision) -- node[above,font=\scriptsize]{changes} (finding);
+  \draw[flow] (decision) to[bend right=18] node[below,font=\scriptsize]{uses} (evidence);
+  \draw[flow] (decision) -- node[right,font=\scriptsize]{reviewed by} (actor);
+  \draw[flow] (decision) -- node[right,font=\scriptsize]{recorded in} (tx);
+  \draw[flow] (evidence) -- node[left,font=\scriptsize]{identifies} (file);
+\end{tikzpicture}%
+}
+\caption{Minimal audit fact model}
+\label{fig:fact-model}
+\end{figure}
+
+\subsection{Datomic schema sketch}
+
+Use namespaced attributes, identity uniqueness for public IDs, references between domain entities, and cardinality one for the current status. Do not use \texttt{:db/noHistory} on any domain attribute.
+
+\begin{lstlisting}[caption={Illustrative Datomic schema data}]
+[{:db/ident       :finding/id
+  :db/valueType   :db.type/string
+  :db/cardinality :db.cardinality/one
+  :db/unique      :db.unique/identity}
+ {:db/ident       :finding/title
+  :db/valueType   :db.type/string
+  :db/cardinality :db.cardinality/one}
+ {:db/ident       :finding/status
+  :db/valueType   :db.type/keyword
+  :db/cardinality :db.cardinality/one}
+ {:db/ident       :finding/asset
+  :db/valueType   :db.type/string
+  :db/cardinality :db.cardinality/one}
+ {:db/ident       :finding/severity
+  :db/valueType   :db.type/keyword
+  :db/cardinality :db.cardinality/one}
+
+ {:db/ident       :evidence/id
+  :db/valueType   :db.type/string
+  :db/cardinality :db.cardinality/one
+  :db/unique      :db.unique/identity}
+ {:db/ident       :evidence/note
+  :db/valueType   :db.type/string
+  :db/cardinality :db.cardinality/one}
+ {:db/ident       :evidence/file-path
+  :db/valueType   :db.type/string
+  :db/cardinality :db.cardinality/one}
+ {:db/ident       :evidence/sha256
+  :db/valueType   :db.type/string
+  :db/cardinality :db.cardinality/one}
+ {:db/ident       :evidence/collected-at
+  :db/valueType   :db.type/instant
+  :db/cardinality :db.cardinality/one}
+ {:db/ident       :evidence/scope
+  :db/valueType   :db.type/string
+  :db/cardinality :db.cardinality/one}
+
+ {:db/ident       :decision/id
+  :db/valueType   :db.type/uuid
+  :db/cardinality :db.cardinality/one
+  :db/unique      :db.unique/identity}
+ {:db/ident       :decision/type
+  :db/valueType   :db.type/keyword
+  :db/cardinality :db.cardinality/one}
+ {:db/ident       :decision/finding
+  :db/valueType   :db.type/ref
+  :db/cardinality :db.cardinality/one}
+ {:db/ident       :decision/evidence
+  :db/valueType   :db.type/ref
+  :db/cardinality :db.cardinality/many}
+ {:db/ident       :decision/reviewer
+  :db/valueType   :db.type/string
+  :db/cardinality :db.cardinality/one}
+ {:db/ident       :decision/reason
+  :db/valueType   :db.type/string
+  :db/cardinality :db.cardinality/one}
+
+ {:db/ident       :tx/actor
+  :db/valueType   :db.type/string
+  :db/cardinality :db.cardinality/one}
+ {:db/ident       :tx/command
+  :db/valueType   :db.type/keyword
+  :db/cardinality :db.cardinality/one}
+ {:db/ident       :tx/request-id
+  :db/valueType   :db.type/uuid
+  :db/cardinality :db.cardinality/one}]
+\end{lstlisting}
+
+\subsection{Why keep current status as a fact}
+
+The current UI needs a simple value, so \texttt{:finding/status} stores the present status. A closure transaction asserts \texttt{:finding.status/\allowbreak closed}; a reopening transaction later asserts \texttt{:finding.status/\allowbreak reopened}. Datomic's history includes the prior assertion and its retraction, while an as-of database reconstructs the cardinality-one value at any earlier transaction basis \cite{datomic-intro,datomic-filters}.
+
+The decision entity supplies the human explanation. Do not try to infer the reason for status from the status fact alone.
+
+\section{Clojure Domain Design}
+
+\subsection{Commands are immutable values}
+
+Represent input as ordinary maps. Domain functions return errors as data, then the application layer either renders those errors or creates a Datomic transaction value.
+
+\begin{lstlisting}[caption={Pure closure validation}]
+(defn closure-errors
+  [{:keys [current-status evidence-ids reviewer reason scope]}]
+  (cond-> []
+    (not (contains? #{:finding.status/open
+                      :finding.status/reopened}
+                    current-status))
+    (conj {:field :finding/status
+           :message "Only an open or reopened finding can close"})
+
+    (empty? evidence-ids)
+    (conj {:field :decision/evidence
+           :message "At least one evidence item is required"})
+
+    (clojure.string/blank? reviewer)
+    (conj {:field :decision/reviewer
+           :message "Reviewer is required"})
+
+    (clojure.string/blank? reason)
+    (conj {:field :decision/reason
+           :message "Closure reason is required"})
+
+    (clojure.string/blank? scope)
+    (conj {:field :evidence/scope
+           :message "Evidence scope is required"})))
+\end{lstlisting}
+
+This demonstrates Clojure's separation of identity and state: the command and loaded finding snapshot are stable values, and the closure calculation produces a new transaction value rather than mutating either input \cite{clojure-state}.
+
+\subsection{Atomic status and decision transaction}
+
+If validation succeeds, transact the status change, decision, and provenance together. Use Datomic compare-and-swap so a stale browser cannot close a finding that another command already changed.
+
+\begin{lstlisting}[caption={Illustrative guarded closure transaction}]
+(defn close-tx
+  [{:keys [finding-eid expected-status evidence-ids reviewer reason actor]}]
+  (let [decision-id (random-uuid)
+        request-id  (random-uuid)]
+    [[:db/cas finding-eid :finding/status
+      expected-status :finding.status/closed]
+
+     {:decision/id       decision-id
+      :decision/type     :decision.type/close
+      :decision/finding  finding-eid
+      :decision/evidence (mapv (fn [id] [:evidence/id id]) evidence-ids)
+      :decision/reviewer reviewer
+      :decision/reason   reason}
+
+     {:db/id         "datomic.tx"
+      :tx/actor      actor
+      :tx/command    :command/close-finding
+      :tx/request-id request-id}]))
+\end{lstlisting}
+
+The reopening transaction follows the same shape: compare the expected \texttt{:closed} state, assert \texttt{:reopened}, add a reopen decision referencing later evidence, and add transaction provenance.
+
+\subsection{Namespace boundaries}
+
+\begin{lstlisting}[caption={Small project structure}]
+audit-time-machine/
+  deps.edn
+  build.clj
+  resources/
+    datomic/schema.edn
+    config.edn
+  src/audit_time_machine/
+    domain.clj          ; pure validation and transaction values
+    db.clj              ; Datomic setup, query, pull, transact
+    evidence.clj        ; safe copy, size checks, SHA-256
+    web.clj             ; Ring/Reitit routes and handlers
+    views.clj           ; server-rendered HTML
+    system.clj          ; start and stop components
+    main.clj
+  test/audit_time_machine/
+    domain_test.clj
+    temporal_test.clj
+  data/                 ; ignored by version control
+    datomic/
+    evidence/
+\end{lstlisting}
+
+Do not split this into services or libraries. The namespaces exist to keep pure calculation distinct from effects, not to simulate a distributed architecture.
+
+\section{Commands and Temporal Queries}
+
+\subsection{Four commands}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{31mm}L{35mm}Y}
+\toprule
+\textbf{Command} & \textbf{Minimum input} & \textbf{Atomic result} \\
+\midrule
+Create finding & ID, title, asset, severity & Finding begins at \texttt{:open}; transaction records actor and request ID. \\
+Add evidence & Finding ID, note, optional file, collection time, scope & File is copied and hashed first; evidence facts are then transacted. \\
+Close finding & Expected status, evidence IDs, reviewer, reason & Compare-and-swap to \texttt{:closed}; close decision and provenance in the same transaction. \\
+Reopen finding & Expected status, later evidence ID, reviewer, reason & Compare-and-swap to \texttt{:reopened}; reopen decision and provenance in the same transaction. \\
+\bottomrule
+\end{tabularx}
+\caption{Complete command surface}
+\end{table}
+
+\subsection{Three database views}
+
+Write one finding query that accepts a Datomic database value. Call it with the current value, an as-of value, or a history database as appropriate.
+
+\begin{lstlisting}[caption={Current and as-of query boundary}]
+(def finding-pattern
+  [:finding/id :finding/title :finding/status
+   :finding/asset :finding/severity])
+
+(defn finding-current [conn finding-id]
+  (d/pull (d/db conn) finding-pattern [:finding/id finding-id]))
+
+(defn finding-as-of [conn finding-id basis-t]
+  (let [past-db (d/as-of (d/db conn) basis-t)]
+    (d/pull past-db finding-pattern [:finding/id finding-id])))
+
+(defn database-history [conn]
+  (d/history (d/db conn)))
+\end{lstlisting}
+
+The detail view separately queries decisions and joins their transaction entities to \texttt{:db/txInstant}, \texttt{:tx/actor}, and \texttt{:tx/command}. Sort by transaction time to create the chronological history.
+
+\subsection{Capture the closure basis}
+
+After a successful closure transaction, obtain \texttt{basis-t} from the returned \texttt{:db-after}. Display it in the success page and link directly to:
+
+\begin{center}
+\path{/findings/F-001?as-of=<basis-t>}
+\end{center}
+
+That number is the bridge between the action and the reproducible view. The UI should call it ``Closure transaction'' rather than hiding it as an implementation detail.
+
+\section{User Interface}
+
+The prototype needs six server-rendered pages:
+
+\begin{enumerate}
+  \item \textbf{Finding list:} ID, title, current status, asset.
+  \item \textbf{Create finding:} one small form.
+  \item \textbf{Finding detail:} current facts, evidence, decisions, and commands valid for the current status.
+  \item \textbf{Add evidence:} note, scope, collection time, and optional small file.
+  \item \textbf{Close/reopen:} evidence selection, reviewer, and reason.
+  \item \textbf{Compare:} current view beside a selected historical basis, followed by the ordered history.
+\end{enumerate}
+
+\subsection{Route sketch}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{22mm}L{61mm}Y}
+\toprule
+\textbf{Method} & \textbf{Path} & \textbf{Purpose} \\
+\midrule
+GET & \path{/findings} & List current findings. \\
+GET / POST & \path{/findings/new} & Render and process creation. \\
+GET & \path{/findings/:id} & Current view; optional \texttt{as-of} query parameter. \\
+GET / POST & \path{/findings/:id/evidence/new} & Render and process evidence ingestion. \\
+GET / POST & \path{/findings/:id/close} & Render and process guarded closure. \\
+GET / POST & \path{/findings/:id/reopen} & Render and process reopening. \\
+GET & \path{/findings/:id/compare/:basis-t} & Side-by-side current and closure-basis view. \\
+GET & \path{/findings/:id/history} & Ordered decision and status fact chronology. \\
+\bottomrule
+\end{tabularx}
+\caption{Server-rendered route surface}
+\end{table}
+
+Use Post/Redirect/Get for successful form commands so browser refresh does not repeat a transaction. Generate a request UUID per form submission and reject duplicates if the same \texttt{:tx/request-id} already exists.
+
+\section{End-to-End Flow}
+
+Figure~\ref{fig:sequence} shows the demonstration. The closure basis is saved by the browser as a link; the application does not create a separate snapshot table.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1.75cm,y=0.86cm,font=\small]
+  \foreach \name/\x in {User/0,Web/2.4,Domain/4.8,Datomic/7.2,Files/9.6}
+    {\node[font=\bfseries] at (\x,0) {\name}; \draw[LineGray] (\x,-0.35) -- (\x,-10.4);}
+
+  \draw[flow] (0,-1) -- node[above]{create F-001} (2.4,-1);
+  \draw[flow] (2.4,-2) -- node[above]{transact :open} (7.2,-2);
+  \draw[flow] (0,-3) -- node[above]{submit E-001 + file} (2.4,-3);
+  \draw[flow] (2.4,-4) -- node[above]{copy + SHA-256} (9.6,-4);
+  \draw[flow] (2.4,-5) -- node[above]{validate closure values} (4.8,-5);
+  \draw[flow] (4.8,-6) -- node[above]{CAS status + decision} (7.2,-6);
+  \draw[flow] (7.2,-7) -- node[above]{closure basis-t} (2.4,-7);
+  \draw[flow] (0,-8) -- node[above]{add E-002; reopen} (2.4,-8);
+  \draw[flow] (2.4,-9) -- node[above]{new facts; old history retained} (7.2,-9);
+  \draw[flow] (0,-10) -- node[above]{compare current vs as-of closure} (7.2,-10);
+\end{tikzpicture}%
+}
+\caption{Prototype demonstration sequence}
+\label{fig:sequence}
+\end{figure}
+
+\section{Evidence File Handling}
+
+Evidence is deliberately simple but should not be careless.
+
+\begin{enumerate}
+  \item Accept an optional file below a configured small size, such as 5 MB.
+  \item Ignore the submitted filename for storage; generate an evidence UUID.
+  \item Reject absolute paths, traversal, symbolic-link targets, and unsupported file types.
+  \item Stream the upload into \path{data/evidence/<uuid>} while calculating SHA-256.
+  \item Close and sync the file before transacting its metadata.
+  \item Store original display name, generated path, byte size, SHA-256, note, scope, and collection instant in Datomic.
+  \item On download, resolve only through the evidence entity and verify that the resolved path remains inside the configured evidence directory.
+\end{enumerate}
+
+If a file write succeeds but the Datomic transaction fails, delete or quarantine the orphan during startup reconciliation. If the transaction succeeds, never silently overwrite that file path. A later correction is a new evidence entity.
+
+\section{Testing Strategy}
+
+\subsection{Pure domain tests}
+
+Test closure validation as a table of input maps and expected errors:
+
+\begin{itemize}
+  \item open finding plus all required fields returns no errors;
+  \item closed finding cannot close again;
+  \item missing evidence, reviewer, reason, or scope returns its specific error;
+  \item adding unrelated fields does not change the result; and
+  \item calling the function repeatedly with the same value returns the same result.
+\end{itemize}
+
+\subsection{Temporal integration test}
+
+The most important test executes the actual demonstration:
+
+\begin{enumerate}
+  \item transact F-001 as open;
+  \item transact E-001;
+  \item close and save closure \texttt{basis-t};
+  \item transact E-002 and reopen;
+  \item assert current status is reopened;
+  \item assert status as of closure \texttt{basis-t} is closed;
+  \item assert the closure decision references E-001 and the original reviewer;
+  \item assert history includes open, closed, and reopened in transaction order; and
+  \item restart the application against durable local storage and repeat the reads.
+\end{enumerate}
+
+Also test two simultaneous closure attempts: one succeeds; the other fails compare-and-swap because its expected status is stale.
+
+\section{Implementation Plan}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{20mm}L{38mm}YY}
+\toprule
+\textbf{Step} & \textbf{Build} & \textbf{Exit criterion} & \textbf{Do not add} \\
+\midrule
+1 & Project skeleton, Datomic Local configuration, schema, seed F-001. & REPL creates and pulls a durable finding after restart. & Web UI. \\
+2 & Pure closure errors, transaction builders, command functions. & Unit tests cover every closure precondition. & Generic rule engine. \\
+3 & Current, as-of, and history queries. & Temporal integration test passes after close and reopen. & Reporting framework. \\
+4 & Ring/Reitit pages and forms. & Entire demo runs from a browser. & SPA frontend. \\
+5 & Evidence file copy/hash, duplicate request protection, startup reconciliation. & File integrity and failure cases are tested. & Object storage. \\
+6 & Compare screen, demo seed/reset command, README. & A new user can perform the five-minute demo locally. & Deployment automation. \\
+\bottomrule
+\end{tabularx}
+\caption{Implementation sequence}
+\end{table}
+
+\subsection{Build the temporal test before the UI}
+
+The project is proving Datomic's temporal fit, so the close--reopen--as-of integration test is the first meaningful milestone. If that test is awkward, fix the fact model before spending time on routes or styling.
+
+\section{Operating the Prototype}
+
+\subsection{Local configuration}
+
+Keep all mutable data beneath one explicit project-local directory during development:
+
+\begin{lstlisting}[caption={Illustrative local configuration}]
+{:http/host "127.0.0.1"
+ :http/port 8080
+ :datomic/system "audit-time-machine"
+ :datomic/storage-dir "./data/datomic"
+ :evidence/storage-dir "./data/evidence"
+ :evidence/max-bytes 5242880
+ :demo/actor "local-reviewer"}
+\end{lstlisting}
+
+Bind to loopback by default. Add \path{data/} to version-control ignores. Provide explicit commands to initialize schema, seed the demo, start the server, run tests, and reset only the known demo database. The reset command must validate its exact target and refuse broad paths.
+
+\subsection{Backup expectations}
+
+For a learning demo, a manual copy of the stopped \path{data/} directory is sufficient. Do not advertise this as a production backup. Datomic Local availability and durability are only as good as the single host and local disk \cite{datomic-intro}.
+
+\section{Honest Limitations and Growth Path}
+
+\subsection{What the prototype proves}
+
+\begin{itemize}
+  \item Clojure domain rules can turn stable input values into inspectable validation or transaction values.
+  \item Status changes and their explaining decisions can be committed atomically.
+  \item Datomic can provide current, as-of, and history views over the same underlying facts.
+  \item A later reopening does not erase the earlier closure context.
+\end{itemize}
+
+\subsection{What it does not prove}
+
+\begin{itemize}
+  \item The evidence represented reality or covered every repository.
+  \item The reviewer identity is trustworthy or duties were separated.
+  \item Files are immutable, legally retained, malware-free, confidential, or highly available.
+  \item The system can serve multiple processes, large datasets, or regulated workloads.
+  \item Datomic history is a blockchain or independent tamper-proof archive.
+\end{itemize}
+
+\subsection{Grow only after the proof works}
+
+The next useful increment is not enterprise infrastructure. Add a second audit scenario or a second closure rule and test whether the same model remains clear. After real users validate the compare and history views, consider authentication, object storage, Datomic Cloud or Pro, source connectors, and operational controls one decision at a time.
+
+\section{Acceptance Checklist}
+
+The prototype is complete when:
+
+\begin{itemize}
+  \item all four commands and three views work from the browser;
+  \item close and reopen each transact the status, decision, evidence references, and provenance atomically;
+  \item stale closure commands fail rather than overwrite a later state;
+  \item current and as-of views use the same query shape over different database values;
+  \item the full history is obtained from Datomic history and transaction facts, not an application audit-log table;
+  \item the temporal integration test passes after a process restart;
+  \item stored files are UUID-named, bounded in size, hashed, and path-contained;
+  \item the compare screen visibly explains why the historical and current answers differ; and
+  \item the README states every prototype limitation without implying production assurance.
+\end{itemize}
+
+\section{Conclusion}
+
+The Audit Time Machine is intentionally small: one finding, manual evidence, one closure rule, four commands, and three temporal views. That is enough to demonstrate the partnership clearly. Clojure makes the decision logic explicit as transformations of immutable values. Datomic makes the resulting facts and their time basis directly queryable. The prototype succeeds when reopening F-001 changes the present without rewriting the past.
+
+\begin{thebibliography}{9}
+
+\bibitem{source-mvp}
+Internal IT Audit workspace,
+\emph{Your First Clojure and Datomic Audit MVP}, 18 July 2026.\\
+\url{2026-07-18-first-clojure-datomic-audit-mvp.html}
+
+\bibitem{clojure-state}
+Clojure,
+\emph{Values and Change: Clojure's approach to Identity and State}.\\
+\url{https://clojure.org/about/state}
+
+\bibitem{clojure-cli}
+Clojure,
+\emph{Deps and CLI Guide}.\\
+\url{https://clojure.org/guides/deps_and_cli}
+
+\bibitem{datomic-local}
+Datomic,
+\emph{Local Development and CI with Datomic Local}.\\
+\url{https://docs.datomic.com/datomic-local.html}
+
+\bibitem{datomic-intro}
+Datomic,
+\emph{Introduction and Information Model}.\\
+\url{https://docs.datomic.com/}
+
+\bibitem{datomic-filters}
+Datomic,
+\emph{Database Filters: as-of, since, and history}.\\
+\url{https://docs.datomic.com/reference/filters.html}
+
+\bibitem{reitit}
+Metosin,
+\emph{Reitit Ring documentation}.\\
+\url{https://cljdoc.org/d/metosin/reitit-ring/}
+
+\end{thebibliography}
+
+\end{document}

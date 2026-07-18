@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A scenario-based explanation of the specific organizational problem Internal IT Audit solves.">
+  <title>What Problem Does Internal IT Audit Solve?</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f4f7f9;
+      --surface: #ffffff;
+      --ink: #17252d;
+      --muted: #53636c;
+      --primary: #0f5b70;
+      --primary-dark: #0b4050;
+      --soft: #eaf5f7;
+      --line: #d7e2e7;
+      --warning: #8a5a08;
+      --warning-soft: #fff7e4;
+      --success: #2c6a4f;
+      --success-soft: #eaf6ef;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    main {
+      width: min(980px, calc(100% - 32px));
+      margin: 48px auto;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 20px 55px rgba(23, 37, 45, 0.09);
+    }
+
+    .hero {
+      padding: clamp(36px, 7vw, 72px);
+      background: linear-gradient(135deg, #0b4050, #0f6378);
+      color: #ffffff;
+    }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.78;
+    }
+
+    h1,
+    h2,
+    h3 {
+      line-height: 1.25;
+    }
+
+    h1 {
+      max-width: 760px;
+      margin: 0;
+      font-size: clamp(2.2rem, 6.5vw, 4rem);
+      letter-spacing: -0.045em;
+    }
+
+    .hero-summary {
+      max-width: 760px;
+      margin: 18px 0 0;
+      color: rgba(255, 255, 255, 0.87);
+      font-size: clamp(1.05rem, 2vw, 1.22rem);
+    }
+
+    .content {
+      padding: clamp(30px, 6vw, 64px);
+    }
+
+    section + section {
+      margin-top: 50px;
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      color: var(--primary-dark);
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      letter-spacing: -0.02em;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      color: var(--primary-dark);
+      font-size: 1.05rem;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    p + p {
+      margin-top: 14px;
+    }
+
+    .scenario {
+      padding: 26px;
+      background: var(--warning-soft);
+      border: 1px solid #ead7a8;
+      border-radius: 14px;
+    }
+
+    .scenario-label {
+      display: inline-block;
+      margin-bottom: 12px;
+      color: var(--warning);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .scenario ul {
+      margin-bottom: 0;
+    }
+
+    .answer {
+      padding: 26px;
+      background: var(--soft);
+      border-left: 5px solid var(--primary);
+      border-radius: 0 12px 12px 0;
+      font-size: 1.08rem;
+    }
+
+    .answer strong {
+      color: var(--primary-dark);
+    }
+
+    ul {
+      margin: 16px 0;
+      padding-left: 1.35rem;
+    }
+
+    li {
+      padding-left: 0.3rem;
+    }
+
+    li + li {
+      margin-top: 9px;
+    }
+
+    li::marker {
+      color: var(--primary);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+    }
+
+    th,
+    td {
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--soft);
+      color: var(--primary-dark);
+      font-size: 0.83rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    td:first-child {
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .flow article {
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .flow span {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .flow p {
+      color: var(--muted);
+    }
+
+    .boundary {
+      padding: 24px;
+      background: var(--success-soft);
+      border: 1px solid #bfdacb;
+      border-radius: 12px;
+    }
+
+    .boundary h2 {
+      margin-bottom: 10px;
+      color: var(--success);
+      font-size: 1.25rem;
+    }
+
+    .takeaway {
+      padding-top: 26px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    .takeaway strong {
+      color: var(--ink);
+    }
+
+    @media (max-width: 760px) {
+      main {
+        width: 100%;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      .flow {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+
+      main {
+        width: 100%;
+        margin: 0;
+        border: 0;
+        box-shadow: none;
+      }
+
+      .hero {
+        background: #ffffff;
+        color: var(--ink);
+        border-bottom: 2px solid var(--primary);
+      }
+
+      .hero-summary {
+        color: var(--muted);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">Scenario-based explanation</p>
+      <h1>What Problem Does Internal IT Audit Solve?</h1>
+      <p class="hero-summary">Its central purpose is to give the board and senior management independent, evidence-based assurance about technology risks they cannot directly observe.</p>
+    </header>
+
+    <div class="content">
+      <section class="scenario" aria-labelledby="scenario-heading">
+        <span class="scenario-label">Hypothetical scenario</span>
+        <h2 id="scenario-heading">A bank's mobile platform appears healthy</h2>
+        <p>A bank launches a mobile banking platform supported by its internal technology team and an external cloud provider. Management receives a monthly dashboard showing system availability, security, and recovery readiness as “green.” No major incident has occurred, so executives and the board assume the controls are working.</p>
+        <p>An Internal IT Audit team independently examines the evidence instead of relying only on the dashboard. Its testing finds that:</p>
+        <ul>
+          <li>two former vendor developers still have privileged production access;</li>
+          <li>critical database activity logs are collected but nobody reviews them;</li>
+          <li>backup jobs report success, but a full restoration has not been tested for 18 months;</li>
+          <li>emergency application changes routinely bypass approval and testing;</li>
+          <li>a critical vulnerability is overdue for remediation; and</li>
+          <li>the provider's assurance report excludes a subcontractor that processes customer data.</li>
+        </ul>
+        <p>The system has not failed yet, but the bank is exposed to unauthorized transactions, loss of customer data, an extended outage, and regulatory action. The dashboard is green because it measures activity and reported status—not whether the controls actually work.</p>
+      </section>
+
+      <section aria-labelledby="core-answer">
+        <h2 id="core-answer">The specific problem</h2>
+        <div class="answer">
+          <strong>Internal IT Audit solves an assurance and visibility problem:</strong> the people accountable for the organization—especially the board, Audit Committee, and senior management—cannot personally verify every complex IT system or rely entirely on the teams that design, operate, and report on their own controls.
+        </div>
+        <p style="margin-top: 18px;">Operational teams may be competent and honest, but they can still have blind spots, competing priorities, incomplete data, or incentives to present positive results. Internal IT Audit provides an independent view by inspecting evidence, testing control operation, challenging assumptions, and reporting material gaps to people with authority to act.</p>
+      </section>
+
+      <section aria-labelledby="problems-heading">
+        <h2 id="problems-heading">What Internal IT Audit specifically addresses</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Organizational problem</th>
+                <th scope="col">What it looks like</th>
+                <th scope="col">How Internal IT Audit responds</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Management cannot see whether controls truly operate</td>
+                <td>A policy says access is reviewed, but reviews are late or only approved as a formality.</td>
+                <td>Selects samples, inspects evidence, reperforms checks, and determines whether the control worked consistently.</td>
+              </tr>
+              <tr>
+                <td>Risk information is incomplete or overly positive</td>
+                <td>Dashboards report uptime and completed tasks but omit overdue vulnerabilities or failed recovery tests.</td>
+                <td>Validates reported metrics, identifies omitted risks, and gives the Audit Committee an independent assessment.</td>
+              </tr>
+              <tr>
+                <td>Control ownership is fragmented</td>
+                <td>IT, cybersecurity, business units, and vendors each assume another party owns a critical safeguard.</td>
+                <td>Traces the end-to-end process, exposes accountability gaps, and recommends a named owner and deadline.</td>
+              </tr>
+              <tr>
+                <td>Technical weaknesses are not translated into business impact</td>
+                <td>A vulnerable server is treated as a technical backlog item even though it supports critical payments.</td>
+                <td>Connects the weakness to fraud, customer, financial, operational, and regulatory consequences so it can be prioritized correctly.</td>
+              </tr>
+              <tr>
+                <td>Known issues remain unresolved</td>
+                <td>Teams repeatedly extend remediation dates while the risk remains accepted informally.</td>
+                <td>Tracks agreed actions, verifies that fixes are effective, escalates overdue high-risk items, and creates accountability.</td>
+              </tr>
+              <tr>
+                <td>Leaders lack confidence in major technology decisions</td>
+                <td>The organization migrates to the cloud or outsources a service without knowing whether security and resilience obligations are covered.</td>
+                <td>Evaluates governance, due diligence, contracts, control design, and residual risk before or after the decision.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="change-heading">
+        <h2 id="change-heading">How the scenario changes after the audit</h2>
+        <div class="flow">
+          <article>
+            <span>Before</span>
+            <h3>Unverified confidence</h3>
+            <p>Leadership sees a green dashboard and assumes the mobile platform is adequately controlled.</p>
+          </article>
+          <article>
+            <span>Audit intervention</span>
+            <h3>Evidence-based challenge</h3>
+            <p>Auditors test access, changes, logging, recovery, vulnerabilities, and vendor coverage.</p>
+          </article>
+          <article>
+            <span>After</span>
+            <h3>Informed action</h3>
+            <p>Risks are visible, owners and deadlines are assigned, serious gaps are escalated, and remediation is independently verified.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="boundary" aria-labelledby="boundary-heading">
+        <h2 id="boundary-heading">What Internal IT Audit does not do</h2>
+        <p>It does not own the technology risk, operate the controls, or directly repair the systems. Those are management's responsibilities. Audit reduces uncertainty and improves accountability by showing whether risks are understood, controls work, and promised corrections are actually completed.</p>
+      </section>
+
+      <section class="takeaway" aria-label="Key takeaway">
+        <p><strong>In one sentence:</strong> Internal IT Audit closes the gap between “management says technology is under control” and “the organization has independent evidence that the most important technology risks are being managed.”</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

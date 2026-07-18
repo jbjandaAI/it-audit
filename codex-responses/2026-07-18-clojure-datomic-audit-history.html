@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="One Internal IT Audit problem addressed by Clojure's immutable-value philosophy and Datomic's database of immutable facts: reconstructing the evidence behind a finding's closure.">
+  <title>One Internal IT Audit Problem Clojure and Datomic Solve</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f3f6f5;
+      --surface: #ffffff;
+      --ink: #18231f;
+      --muted: #53615b;
+      --primary: #285f4d;
+      --primary-dark: #173f33;
+      --soft: #eaf4ef;
+      --blue-soft: #edf4f8;
+      --blue: #315f78;
+      --warning-soft: #fff7e4;
+      --warning: #735710;
+      --line: #d8e2dd;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    main {
+      width: min(920px, calc(100% - 32px));
+      margin: 48px auto;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 20px 54px rgba(24, 35, 31, 0.09);
+    }
+
+    .hero {
+      padding: clamp(38px, 7vw, 70px);
+      background: linear-gradient(135deg, #173f33 0%, #285f4d 65%, #376e5a 100%);
+      color: #ffffff;
+    }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+
+    h1,
+    h2,
+    h3 {
+      line-height: 1.25;
+    }
+
+    h1 {
+      max-width: 780px;
+      margin: 0;
+      font-size: clamp(2.15rem, 6vw, 3.75rem);
+      letter-spacing: -0.045em;
+    }
+
+    .hero p:last-child {
+      max-width: 760px;
+      margin: 18px 0 0;
+      color: rgba(255, 255, 255, 0.87);
+      font-size: clamp(1.03rem, 2vw, 1.2rem);
+    }
+
+    .content {
+      padding: clamp(30px, 6vw, 62px);
+    }
+
+    section + section {
+      margin-top: 46px;
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      color: var(--primary-dark);
+      font-size: clamp(1.45rem, 3vw, 1.9rem);
+      letter-spacing: -0.02em;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      color: var(--primary-dark);
+      font-size: 1.06rem;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    p + p {
+      margin-top: 14px;
+    }
+
+    a {
+      color: #145e76;
+      text-underline-offset: 0.16em;
+    }
+
+    .problem {
+      padding: 26px;
+      background: var(--warning-soft);
+      border: 1px solid #ead8aa;
+      border-radius: 14px;
+    }
+
+    .problem h2 {
+      color: var(--warning);
+    }
+
+    .answer {
+      padding: 25px 27px;
+      background: var(--soft);
+      border-left: 5px solid var(--primary);
+      border-radius: 0 12px 12px 0;
+      font-size: 1.08rem;
+    }
+
+    .answer strong {
+      color: var(--primary-dark);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      padding: 23px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .card p {
+      color: var(--muted);
+    }
+
+    .tag {
+      display: inline-block;
+      margin-bottom: 11px;
+      padding: 4px 10px;
+      background: var(--soft);
+      border-radius: 999px;
+      color: var(--primary-dark);
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .card:nth-child(2) .tag {
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .step {
+      padding: 20px;
+      background: var(--blue-soft);
+      border: 1px solid #cfdee7;
+      border-radius: 12px;
+    }
+
+    .step span {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--blue);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .step p {
+      color: #415b69;
+      font-size: 0.94rem;
+    }
+
+    .example {
+      padding: 24px;
+      background: #17231e;
+      border-radius: 12px;
+      color: #eaf4ef;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.89rem;
+      line-height: 1.75;
+      white-space: pre-wrap;
+    }
+
+    .boundary {
+      padding: 24px;
+      background: #f7f9f8;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      color: var(--muted);
+    }
+
+    .boundary strong {
+      color: var(--ink);
+    }
+
+    .sources {
+      padding-top: 26px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .sources ul {
+      margin: 12px 0 0;
+      padding-left: 1.3rem;
+    }
+
+    .sources li + li {
+      margin-top: 8px;
+    }
+
+    @media (max-width: 720px) {
+      main {
+        width: 100%;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      .grid,
+      .flow {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+
+      main {
+        width: 100%;
+        margin: 0;
+        border: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">One concrete problem</p>
+      <h1>An audit finding is “closed,” but its historical truth is lost</h1>
+      <p>Clojure and Datomic are a strong fit when Internal IT Audit must prove what was known, tested, and approved at the moment a critical finding was closed.</p>
+    </header>
+
+    <div class="content">
+      <section class="problem" aria-labelledby="problem-heading">
+        <h2 id="problem-heading">The Internal IT Audit problem</h2>
+        <p>A bank finds that former vendor developers still have privileged production access. Management later changes a spreadsheet status to “closed” and supplies screenshots. Three months afterward, an account is discovered on a secondary platform.</p>
+        <p>The audit team can see today's status, but it cannot reliably reconstruct which account population was examined, which test was used, what the test returned, who approved closure, or what evidence existed on that reporting date. The mutable spreadsheet preserved the latest answer by overwriting the earlier one.</p>
+      </section>
+
+      <section aria-labelledby="answer-heading">
+        <h2 id="answer-heading">What this stack solves</h2>
+        <div class="answer">
+          <strong>It solves the loss of evidence lineage and point-in-time accountability.</strong> Clojure encourages the application to treat evidence snapshots and control-test results as immutable values; Datomic records their assertions, retractions, relationships, transactions, and time as facts. The team can reproduce a test and ask, “What did the database know when this finding was closed?”
+        </div>
+      </section>
+
+      <section aria-labelledby="fit-heading">
+        <h2 id="fit-heading">Why Clojure and Datomic fit together</h2>
+        <div class="grid">
+          <article class="card">
+            <span class="tag">Clojure's philosophy</span>
+            <h3>Values do not change in place</h3>
+            <p>An imported account inventory, a versioned control rule, and a test result are values. Small, composable functions transform the input snapshot into a result without silently modifying the input. The same rule and the same snapshot can therefore be evaluated again.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Datomic's fact model</span>
+            <h3>New facts accumulate over time</h3>
+            <p>A transaction can assert that the finding is closed and retract its previous open status, while retaining both events in history. Each fact is tied to a transaction, so the application can attach the actor, timestamp, evidence, test run, and approval.</p>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="mechanism-heading">
+        <h2 id="mechanism-heading">The mechanism</h2>
+        <div class="flow" aria-label="Evidence-to-assurance flow">
+          <article class="step">
+            <span>1 · Preserve inputs</span>
+            <p>Register the exact account inventory, source system, collection time, and evidence hash.</p>
+          </article>
+          <article class="step">
+            <span>2 · Evaluate</span>
+            <p>Apply a named and versioned Clojure control function to that immutable snapshot.</p>
+          </article>
+          <article class="step">
+            <span>3 · Record facts</span>
+            <p>Transact the result, reviewer, decision, and status so current and historical views remain queryable.</p>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="facts-heading">
+        <h2 id="facts-heading">A simplified fact trail</h2>
+        <pre class="example" aria-label="Simplified audit facts">Finding F-17 concerns privileged access.
+Evidence E-42 is the account snapshot collected on 2026-04-30.
+Test T-9 used control rule R-3 against E-42.
+T-9 found no former-vendor accounts in the supplied population.
+Reviewer U-8 approved F-17 as closed in transaction TX-104.
+Later evidence E-61 includes account A-773 on a secondary platform.
+F-17 was reopened in transaction TX-188.</pre>
+        <p style="margin-top: 16px;">Those facts let an auditor see the present, reconstruct the closure-date view, inspect the full chronology, and explain why the original conclusion failed: the supplied population excluded a platform. That is much more defensible than a single status cell whose previous contents disappeared.</p>
+      </section>
+
+      <section class="boundary" aria-label="Important limitation">
+        <p><strong>Important boundary:</strong> this design makes the recorded reasoning traceable and reproducible; it does not prove that source evidence was complete or truthful. Auditors must still validate the population, exercise professional judgment, secure the ingestion process, and verify remediation.</p>
+      </section>
+
+      <section class="sources" aria-labelledby="sources-heading">
+        <h2 id="sources-heading">Context and technical basis</h2>
+        <ul>
+          <li><a href="2026-07-18-clojure-datomic-internal-it-audit-application.html">Internal IT Audit application scenario in this workspace</a></li>
+          <li><a href="https://clojure.org/about/state">Clojure: Values and Change</a> — the language's approach to immutable values, identity, and state</li>
+          <li><a href="https://clojure.org/about/functional_programming">Clojure: Functional Programming</a> — functional calculation and immutable data structures</li>
+          <li><a href="https://docs.datomic.com/">Datomic documentation: Introduction and Information Model</a> — immutable datoms, transaction history, and point-in-time views</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

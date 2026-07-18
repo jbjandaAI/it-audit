@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A small first audit problem that demonstrates why Clojure and Datomic work well together: reconstructing why a finding was closed and preserving its history when it is reopened.">
+  <title>Your First Clojure and Datomic Audit MVP</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f4f7f6;
+      --surface: #ffffff;
+      --ink: #18231f;
+      --muted: #53615b;
+      --primary: #285f4d;
+      --primary-dark: #173f33;
+      --soft: #eaf4ef;
+      --blue: #315f78;
+      --blue-soft: #edf4f8;
+      --gold: #785a10;
+      --gold-soft: #fff7e4;
+      --red: #88433b;
+      --red-soft: #fbefed;
+      --line: #d7e1dc;
+      --code: #17231e;
+      --code-text: #eaf4ef;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    main {
+      width: min(960px, calc(100% - 32px));
+      margin: 48px auto;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 20px 56px rgba(24, 35, 31, 0.09);
+    }
+
+    .hero {
+      padding: clamp(38px, 7vw, 72px);
+      background: linear-gradient(135deg, #173f33 0%, #285f4d 64%, #376f5a 100%);
+      color: #ffffff;
+    }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+
+    h1,
+    h2,
+    h3 {
+      line-height: 1.25;
+    }
+
+    h1 {
+      max-width: 790px;
+      margin: 0;
+      font-size: clamp(2.2rem, 6.4vw, 4rem);
+      letter-spacing: -0.045em;
+    }
+
+    .hero p:last-child {
+      max-width: 760px;
+      margin: 18px 0 0;
+      color: rgba(255, 255, 255, 0.88);
+      font-size: clamp(1.04rem, 2vw, 1.2rem);
+    }
+
+    .content {
+      padding: clamp(30px, 6vw, 64px);
+    }
+
+    section + section {
+      margin-top: 48px;
+    }
+
+    h2 {
+      margin: 0 0 17px;
+      color: var(--primary-dark);
+      font-size: clamp(1.5rem, 3vw, 1.95rem);
+      letter-spacing: -0.02em;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      color: var(--primary-dark);
+      font-size: 1.08rem;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    p + p {
+      margin-top: 14px;
+    }
+
+    a {
+      color: #145e76;
+      text-underline-offset: 0.16em;
+    }
+
+    .answer {
+      padding: 27px;
+      background: var(--soft);
+      border-left: 5px solid var(--primary);
+      border-radius: 0 12px 12px 0;
+      font-size: 1.12rem;
+    }
+
+    .answer strong {
+      color: var(--primary-dark);
+    }
+
+    .scenario {
+      padding: 26px;
+      background: var(--gold-soft);
+      border: 1px solid #ead8aa;
+      border-radius: 14px;
+    }
+
+    .scenario h2 {
+      color: var(--gold);
+    }
+
+    .scenario-label {
+      display: inline-block;
+      margin-bottom: 10px;
+      color: var(--gold);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .step {
+      position: relative;
+      min-height: 130px;
+      padding: 18px 15px;
+      background: var(--blue-soft);
+      border: 1px solid #cfdee7;
+      border-radius: 11px;
+    }
+
+    .step span {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--blue);
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .step p {
+      color: #415b69;
+      font-size: 0.91rem;
+      line-height: 1.5;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      padding: 23px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .card p {
+      color: var(--muted);
+    }
+
+    .tag {
+      display: inline-block;
+      margin-bottom: 11px;
+      padding: 4px 10px;
+      background: var(--soft);
+      border-radius: 999px;
+      color: var(--primary-dark);
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .card:nth-child(2) .tag {
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+
+    ul,
+    ol {
+      margin: 14px 0 0;
+      padding-left: 1.35rem;
+    }
+
+    li {
+      padding-left: 0.3rem;
+    }
+
+    li + li {
+      margin-top: 8px;
+    }
+
+    li::marker {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 670px;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--soft);
+      color: var(--primary-dark);
+      font-size: 0.79rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    td:first-child {
+      color: var(--primary-dark);
+      font-weight: 750;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .facts {
+      margin-top: 17px;
+      padding: 23px;
+      overflow-x: auto;
+      background: var(--code);
+      border-radius: 12px;
+      color: var(--code-text);
+      font: 0.89rem/1.72 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: pre-wrap;
+    }
+
+    .success {
+      padding: 25px;
+      background: var(--blue-soft);
+      border: 1px solid #cfdee7;
+      border-radius: 12px;
+    }
+
+    .success h2 {
+      color: var(--blue);
+    }
+
+    .avoid {
+      padding: 25px;
+      background: var(--red-soft);
+      border: 1px solid #e3c6c2;
+      border-radius: 12px;
+    }
+
+    .avoid h2 {
+      color: var(--red);
+    }
+
+    .conclusion {
+      padding-top: 27px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 1.08rem;
+    }
+
+    .conclusion strong {
+      color: var(--ink);
+    }
+
+    .sources {
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    @media (max-width: 780px) {
+      main {
+        width: 100%;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      .flow,
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .step {
+        min-height: auto;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+
+      main {
+        width: 100%;
+        margin: 0;
+        border: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">Start small</p>
+      <h1>Build a finding-closure “time machine” first</h1>
+      <p>Prove that Clojure and Datomic can preserve why an audit finding was closed, show exactly what was known then, and retain that truth when later evidence reopens it.</p>
+    </header>
+
+    <div class="content">
+      <section aria-labelledby="recommendation-heading">
+        <h2 id="recommendation-heading">The problem to tackle</h2>
+        <div class="answer">
+          <strong>Answer one question exceptionally well:</strong> “Why was this IT audit finding closed, based on which evidence, and what did the record look like at that moment?”
+        </div>
+        <p style="margin-top: 18px;">This is the smallest useful problem that exposes the strengths of both technologies. It is understandable without bank-specific knowledge, can be demonstrated with manual data, and has a result that an ordinary CRUD application handles poorly: the present view and a defensible past view must both remain true.</p>
+      </section>
+
+      <section class="scenario" aria-labelledby="demo-heading">
+        <span class="scenario-label">A concrete demo</span>
+        <h2 id="demo-heading">A former contractor still has repository access</h2>
+        <p>Create finding <strong>F-001</strong>: a former contractor has administrator access to a source-code repository. The system owner removes the account and attaches a small evidence note or file hash. A reviewer verifies the remediation and closes the finding.</p>
+        <p>Later, new evidence shows that the same contractor still belongs to a second repository. The reviewer reopens F-001. Your application must now show two things without contradiction:</p>
+        <ul>
+          <li><strong>Current view:</strong> F-001 is reopened because access remains elsewhere.</li>
+          <li><strong>Closure-date view:</strong> F-001 was closed using the evidence and scope known at that time.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="demo-flow-heading">
+        <h2 id="demo-flow-heading">The five-step product demo</h2>
+        <div class="flow" aria-label="Finding closure and reopening demonstration">
+          <article class="step">
+            <span>1 · Open</span>
+            <p>Create F-001 with its risk, affected repository, owner, and initial status.</p>
+          </article>
+          <article class="step">
+            <span>2 · Evidence</span>
+            <p>Attach a remediation note, evidence hash, collection time, and stated scope.</p>
+          </article>
+          <article class="step">
+            <span>3 · Close</span>
+            <p>A pure Clojure rule checks the closure requirements before transacting the decision.</p>
+          </article>
+          <article class="step">
+            <span>4 · Reopen</span>
+            <p>Add later evidence about the second repository and transact a reopening decision.</p>
+          </article>
+          <article class="step">
+            <span>5 · Compare</span>
+            <p>Display Current, As of Closure, and Full History using the same finding query.</p>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="proof-heading">
+        <h2 id="proof-heading">What this proves about the combination</h2>
+        <div class="grid">
+          <article class="card">
+            <span class="tag">Clojure</span>
+            <h3>Audit rules are explicit transformations</h3>
+            <p>Represent the finding, evidence, and requested decision as ordinary immutable maps. A small pure function returns either a valid transaction value or clear reasons closure is not allowed. It is easy to test without a database or web server.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Datomic</span>
+            <h3>The old truth is not overwritten</h3>
+            <p>Closing and reopening add new facts and transaction provenance. The application can query the current database, an <code>as-of</code> database at closure time, or the complete history. This is the visible “wow” moment of the demo.</p>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="facts-heading">
+        <h2 id="facts-heading">Keep the information model tiny</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Entity</th>
+                <th scope="col">Minimum facts</th>
+                <th scope="col">Why it exists</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Finding</td>
+                <td>ID, title, status, affected asset, severity</td>
+                <td>The identity whose state changes over time.</td>
+              </tr>
+              <tr>
+                <td>Evidence</td>
+                <td>ID, note or local file path, SHA-256, collected time, scope</td>
+                <td>Shows what supported a decision without putting large files in Datomic.</td>
+              </tr>
+              <tr>
+                <td>Decision</td>
+                <td>Type, finding, evidence, reviewer, reason</td>
+                <td>Explains closure, rejection, or reopening.</td>
+              </tr>
+              <tr>
+                <td>Transaction</td>
+                <td>Actor, command, request ID; Datomic supplies transaction time</td>
+                <td>Answers who changed the record and when.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <pre class="facts" aria-label="Example fact history">F-001 status is :open.
+E-001 says contractor access was removed from repository A.
+D-001 closes F-001 using E-001; reviewer is Alice.
+E-002 later shows access still exists in repository B.
+D-002 reopens F-001 using E-002; reviewer is Bob.</pre>
+      </section>
+
+      <section aria-labelledby="scope-heading">
+        <h2 id="scope-heading">Your actual MVP</h2>
+        <div class="grid">
+          <article class="card">
+            <h3>Four commands</h3>
+            <ol>
+              <li>Create a finding.</li>
+              <li>Add evidence.</li>
+              <li>Close with a reason and reviewer.</li>
+              <li>Reopen with later evidence.</li>
+            </ol>
+          </article>
+          <article class="card">
+            <h3>Three views</h3>
+            <ol>
+              <li>Current finding.</li>
+              <li>Finding as of a selected transaction.</li>
+              <li>Chronological history with actors and reasons.</li>
+            </ol>
+          </article>
+          <article class="card">
+            <h3>One closure rule</h3>
+            <p>Closure requires at least one evidence item, a reviewer, a reason, and a declared scope. Return validation errors as data. Do not build a general rules engine.</p>
+          </article>
+          <article class="card">
+            <h3>One compelling comparison</h3>
+            <p>Place “Current” and “As of Closure” side by side after reopening. If this screen is convincing, the prototype has proven its thesis.</p>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="stack-heading">
+        <h2 id="stack-heading">Small recommended stack</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Part</th>
+                <th scope="col">Use now</th>
+                <th scope="col">Reason</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Language</td>
+                <td>Clojure on an LTS JDK</td>
+                <td>Domain values, pure transition rules, REPL-driven development.</td>
+              </tr>
+              <tr>
+                <td>Database</td>
+                <td>Datomic Local with durable local storage</td>
+                <td>It is specifically intended for small, embedded, single-process applications and retains Datomic's Client API and temporal queries.</td>
+              </tr>
+              <tr>
+                <td>Web layer</td>
+                <td>Ring + Reitit</td>
+                <td>A small HTTP API without committing to a large framework.</td>
+              </tr>
+              <tr>
+                <td>UI</td>
+                <td>Server-rendered HTML</td>
+                <td>Forms and three read views are enough; avoid a separate frontend build initially.</td>
+              </tr>
+              <tr>
+                <td>Testing</td>
+                <td><code>clojure.test</code></td>
+                <td>Test pure closure rules and temporal database behavior directly.</td>
+              </tr>
+              <tr>
+                <td>Evidence files</td>
+                <td>Small local demo files plus SHA-256 metadata</td>
+                <td>Enough to demonstrate evidence identity. Add object storage only after the core idea works.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="avoid" aria-labelledby="avoid-heading">
+        <h2 id="avoid-heading">Do not build these yet</h2>
+        <ul>
+          <li>Datomic Pro clusters, Kubernetes, high availability, or disaster recovery automation;</li>
+          <li>Kafka, background event pipelines, or automated source-system connectors;</li>
+          <li>enterprise SSO, complex role hierarchies, multi-tenancy, or committee dashboards;</li>
+          <li>WORM object storage, legal holds, digital signatures, or a general-purpose evidence repository;</li>
+          <li>a generic workflow engine, configurable rule language, or full GRC feature set; or</li>
+          <li>machine learning, risk scoring, continuous auditing, or polished analytics.</li>
+        </ul>
+        <p style="margin-top: 15px;">Those may become useful later, but none is necessary to prove the central technical claim.</p>
+      </section>
+
+      <section class="success" aria-labelledby="success-heading">
+        <h2 id="success-heading">Definition of success</h2>
+        <p>Your prototype succeeds when a five-minute demonstration can do this:</p>
+        <ol>
+          <li>close F-001 using E-001;</li>
+          <li>capture the closure transaction;</li>
+          <li>add E-002 and reopen F-001;</li>
+          <li>show that the current view says <strong>reopened</strong>;</li>
+          <li>show that the as-of view still says <strong>closed</strong> with E-001 and its original reviewer; and</li>
+          <li>show the complete ordered history without a custom audit-log table.</li>
+        </ol>
+      </section>
+
+      <section class="conclusion" aria-label="Recommendation in one sentence">
+        <p><strong>In one sentence:</strong> start with a tiny finding-closure ledger, because it demonstrates Clojure's “new values from old values” philosophy and Datomic's point-in-time fact model in one scenario that is small to build and immediately relevant to audit.</p>
+      </section>
+
+      <section class="sources" aria-labelledby="sources-heading">
+        <h2 id="sources-heading">Context and technical basis</h2>
+        <ul>
+          <li><a href="2026-07-18-clojure-datomic-audit-history.html">The original audit-history problem in this workspace</a></li>
+          <li><a href="https://clojure.org/about/state">Clojure: Values and Change</a></li>
+          <li><a href="https://docs.datomic.com/datomic-local.html">Datomic: Local development and small single-process applications</a></li>
+          <li><a href="https://docs.datomic.com/">Datomic: Introduction and temporal information model</a></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

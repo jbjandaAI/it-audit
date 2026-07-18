@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An explanation of the numerical and non-numerical data Clojure and Datomic can model, using an employee salary increase as an example.">
+  <title>Can Clojure and Datomic Work Only with Numerical Data?</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f3f6f8;
+      --surface: #ffffff;
+      --ink: #18252d;
+      --muted: #52636d;
+      --primary: #285e4d;
+      --primary-dark: #173f34;
+      --secondary: #345e7a;
+      --soft: #eaf4ef;
+      --soft-blue: #edf4f8;
+      --line: #d7e1e6;
+      --code: #17232b;
+      --code-ink: #e7f2ed;
+      --warning: #725813;
+      --warning-soft: #fff8e6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    main {
+      width: min(980px, calc(100% - 32px));
+      margin: 48px auto;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 20px 56px rgba(24, 37, 45, 0.09);
+    }
+
+    .hero {
+      padding: clamp(38px, 7vw, 74px);
+      background: linear-gradient(135deg, #173f34 0%, #285e4d 60%, #356c59 100%);
+      color: #ffffff;
+    }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+
+    h1,
+    h2,
+    h3 {
+      line-height: 1.25;
+    }
+
+    h1 {
+      max-width: 800px;
+      margin: 0;
+      font-size: clamp(2.2rem, 6.5vw, 4rem);
+      letter-spacing: -0.045em;
+    }
+
+    .hero p:last-child {
+      max-width: 780px;
+      margin: 18px 0 0;
+      color: rgba(255, 255, 255, 0.87);
+      font-size: clamp(1.04rem, 2vw, 1.2rem);
+    }
+
+    .content {
+      padding: clamp(30px, 6vw, 64px);
+    }
+
+    section + section {
+      margin-top: 50px;
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      color: var(--primary-dark);
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      letter-spacing: -0.02em;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      color: var(--primary-dark);
+      font-size: 1.08rem;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    p + p {
+      margin-top: 14px;
+    }
+
+    .answer {
+      padding: 26px;
+      background: var(--soft);
+      border-left: 5px solid var(--primary);
+      border-radius: 0 12px 12px 0;
+      font-size: 1.1rem;
+    }
+
+    .answer strong {
+      color: var(--primary-dark);
+    }
+
+    .scenario {
+      padding: 26px;
+      background: var(--warning-soft);
+      border: 1px solid #ead8a6;
+      border-radius: 14px;
+    }
+
+    .scenario-label {
+      display: inline-block;
+      margin-bottom: 10px;
+      color: var(--warning);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .scenario h2 {
+      color: #634b12;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .card p {
+      color: var(--muted);
+    }
+
+    .tag {
+      display: inline-block;
+      margin-bottom: 12px;
+      padding: 4px 10px;
+      background: var(--soft-blue);
+      border-radius: 999px;
+      color: var(--secondary);
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 680px;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--soft);
+      color: var(--primary-dark);
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    td:first-child {
+      color: var(--primary-dark);
+      font-weight: 750;
+    }
+
+    pre {
+      margin: 18px 0 0;
+      padding: 22px;
+      overflow-x: auto;
+      background: var(--code);
+      border-radius: 12px;
+      color: var(--code-ink);
+      font: 0.88rem/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      tab-size: 2;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .inline-code {
+      padding: 0.12em 0.38em;
+      background: var(--soft-blue);
+      border-radius: 4px;
+      color: var(--secondary);
+      font-size: 0.9em;
+    }
+
+    ul {
+      margin: 14px 0 0;
+      padding-left: 1.35rem;
+    }
+
+    li {
+      padding-left: 0.35rem;
+    }
+
+    li + li {
+      margin-top: 9px;
+    }
+
+    li::marker {
+      color: var(--primary);
+    }
+
+    .note {
+      padding: 24px;
+      background: var(--soft-blue);
+      border: 1px solid #cfdee7;
+      border-radius: 12px;
+    }
+
+    .note h2 {
+      margin-bottom: 10px;
+      color: #294f69;
+      font-size: 1.25rem;
+    }
+
+    .summary {
+      padding: 26px;
+      background: var(--primary-dark);
+      border-radius: 12px;
+      color: rgba(255, 255, 255, 0.88);
+      font-size: 1.05rem;
+    }
+
+    .summary strong {
+      color: #ffffff;
+    }
+
+    @media (max-width: 720px) {
+      main {
+        width: 100%;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+
+      main {
+        width: 100%;
+        margin: 0;
+        border: 0;
+        box-shadow: none;
+      }
+
+      .hero {
+        background: #ffffff;
+        color: var(--ink);
+        border-bottom: 2px solid var(--primary);
+      }
+
+      .hero p:last-child {
+        color: var(--muted);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">Clojure + Datomic</p>
+      <h1>Are They Limited to Numerical Data?</h1>
+      <p>No. A salary amount is only one fact in a much richer business event involving people, roles, reasons, dates, approvals, policies, and history.</p>
+    </header>
+
+    <div class="content">
+      <section aria-labelledby="short-answer">
+        <h2 id="short-answer">Short answer</h2>
+        <div class="answer">
+          <strong>No—neither Clojure nor Datomic is limited to numerical values.</strong> Clojure can process general-purpose data, while Datomic can store many types of facts and relationships. Numbers are useful for calculations, but strings, dates, identifiers, statuses, references, booleans, and collections are equally important.
+        </div>
+      </section>
+
+      <section class="scenario" aria-labelledby="scenario-heading">
+        <span class="scenario-label">Example scenario</span>
+        <h2 id="scenario-heading">An employee receives a salary increase</h2>
+        <p>A manager requests that Ana's monthly salary increase from PHP 85,000 to PHP 93,500 following a promotion. The increase is 10%, takes effect on August 1, and requires approval from Human Resources and Compensation because it reaches the organization's approval threshold.</p>
+        <p>The numerical values answer <em>how much</em>. The application must also answer:</p>
+        <ul>
+          <li>Who is the employee, requester, and approver?</li>
+          <li>Why was the increase requested?</li>
+          <li>What position, department, currency, and salary band apply?</li>
+          <li>When was it requested, approved, entered, and made effective?</li>
+          <li>Which policy and approval workflow governed the change?</li>
+          <li>Was the change rejected, approved, cancelled, or superseded?</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="types-heading">
+        <h2 id="types-heading">The application can model many kinds of data</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Kind of fact</th>
+                <th scope="col">Salary-change example</th>
+                <th scope="col">Typical representation</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Exact numbers</td>
+                <td>Old salary, new salary, percentage increase</td>
+                <td>Decimal values such as <code class="inline-code">85000.00M</code></td>
+              </tr>
+              <tr>
+                <td>Text</td>
+                <td>Employee name and business justification</td>
+                <td>Strings</td>
+              </tr>
+              <tr>
+                <td>Categories and states</td>
+                <td>PHP, promotion, approved, Human Resources</td>
+                <td>Keywords or references</td>
+              </tr>
+              <tr>
+                <td>Dates and times</td>
+                <td>Request date, approval time, effective date</td>
+                <td>Instants, plus explicit business-date fields where needed</td>
+              </tr>
+              <tr>
+                <td>Identifiers</td>
+                <td>Employee ID and change-request ID</td>
+                <td>UUIDs, strings, or other unique identity attributes</td>
+              </tr>
+              <tr>
+                <td>Relationships</td>
+                <td>The request refers to an employee, manager, approver, position, and policy</td>
+                <td>Datomic entity references</td>
+              </tr>
+              <tr>
+                <td>True/false conditions</td>
+                <td>Within salary band? Additional approval required?</td>
+                <td>Booleans or derived rule results</td>
+              </tr>
+              <tr>
+                <td>Documents and evidence</td>
+                <td>Promotion letter or approval memo</td>
+                <td>File metadata, secure object-store reference, and content hash</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="model-heading">
+        <h2 id="model-heading">Illustrative Datomic-style business event</h2>
+        <p>Instead of storing only Ana's latest salary, the application can represent the salary change as its own entity with business context:</p>
+        <pre><code>{:salary-change/id           #uuid "7d05e243-b4a9-4e73-b119-cf0ecfca6330"
+ :salary-change/employee     [:employee/id "EMP-1042"]
+ :salary-change/old-amount   85000.00M
+ :salary-change/new-amount   93500.00M
+ :salary-change/currency     :currency/PHP
+ :salary-change/reason       "Promotion to Senior Auditor"
+ :salary-change/effective-at #inst "2026-08-01T00:00:00.000-00:00"
+ :salary-change/requested-by [:user/id "MGR-207"]
+ :salary-change/approved-by  [[:user/id "HR-018"]
+                              [:user/id "COMP-011"]]
+ :salary-change/status       :salary-change.status/approved}</code></pre>
+        <p style="margin-top: 16px;">The exact schema depends on the organization's requirements. For example, approval steps may be separate entities when their order, comments, timestamps, and decisions must each be audited.</p>
+      </section>
+
+      <section aria-labelledby="roles-heading">
+        <h2 id="roles-heading">What each technology contributes</h2>
+        <div class="grid">
+          <article class="card">
+            <span class="tag">Clojure</span>
+            <h3>Rules and calculations</h3>
+            <p>Clojure can calculate the increase, validate required fields, select the appropriate workflow, detect policy exceptions, and produce alerts or reports.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Datomic</span>
+            <h3>Facts, relationships, and history</h3>
+            <p>Datomic can connect the employee, salary-change request, approvers, policy, and outcome, while retaining the history of assertions and retractions.</p>
+          </article>
+        </div>
+        <pre><code>(defn percentage-increase
+  [{:salary-change/keys [old-amount new-amount]}]
+  (* 100M (/ (- new-amount old-amount) old-amount)))
+
+(defn extra-approval-required? [salary-change]
+  (&gt;= (percentage-increase salary-change) 10M))</code></pre>
+      </section>
+
+      <section aria-labelledby="audit-heading">
+        <h2 id="audit-heading">Why the non-numerical facts matter to Internal IT Audit</h2>
+        <p>An auditor is rarely interested only in whether the arithmetic is correct. The application could also identify:</p>
+        <ul>
+          <li>salary increases above a threshold without the required approval;</li>
+          <li>requests approved by the same person who submitted them;</li>
+          <li>backdated changes or changes entered after payroll cutoff;</li>
+          <li>increases that place an employee outside the approved salary band;</li>
+          <li>changes applied to inactive or terminated employees;</li>
+          <li>multiple increases split into smaller amounts to avoid an approval threshold; and</li>
+          <li>differences between the approved request and the amount actually sent to payroll.</li>
+        </ul>
+        <p>These tests combine numbers with identities, roles, relationships, statuses, dates, policies, and transaction history.</p>
+      </section>
+
+      <section class="note" aria-labelledby="time-heading">
+        <h2 id="time-heading">Important design detail: transaction time is not effective time</h2>
+        <p>Datomic records when a fact entered the database. A salary increase also has a business-effective date, which may be earlier or later. Store the effective date explicitly. This lets the application distinguish “recorded on July 20” from “effective on August 1” and audit both timelines.</p>
+      </section>
+
+      <section aria-labelledby="money-heading">
+        <h2 id="money-heading">Important design detail: model money carefully</h2>
+        <ul>
+          <li>Use exact decimal values, such as Datomic's decimal type and Clojure <code class="inline-code">BigDecimal</code> literals, rather than binary floating-point values.</li>
+          <li>Store or reference the currency; the number <code class="inline-code">93,500</code> is incomplete without PHP, USD, or another currency.</li>
+          <li>Define rounding, payroll-period, and percentage rules explicitly.</li>
+          <li>Restrict access because salary information is sensitive personal data.</li>
+        </ul>
+      </section>
+
+      <section class="summary" aria-label="Summary">
+        <p><strong>In short:</strong> Clojure and Datomic can model the entire salary-change decision, not only the salary number. The real value comes from combining numerical calculations with business meaning, relationships, authorization, and history.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

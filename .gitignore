@@ -1,0 +1,14 @@
+/.cpcache/
+/.m2/
+/.clj-kondo/
+/.lsp/
+/target/
+/data/
+*.class
+*.jar
+*.log
+*.aux
+*.out
+*.toc
+*.pyc
+__pycache__/

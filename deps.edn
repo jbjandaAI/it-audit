@@ -1,0 +1,13 @@
+{:paths ["src" "resources"]
+ :mvn/local-repo ".m2/repository"
+ :deps {org.clojure/clojure {:mvn/version "1.12.5"}
+        com.datomic/local {:mvn/version "1.0.291"}
+        metosin/reitit-ring {:mvn/version "0.10.1"}
+        ring/ring-core {:mvn/version "1.15.5"}
+        ring/ring-jetty-adapter {:mvn/version "1.15.5"}
+        hiccup/hiccup {:mvn/version "2.0.0"}
+        org.slf4j/slf4j-simple {:mvn/version "2.0.17"}}
+ :aliases
+ {:run {:main-opts ["-m" "audit-time-machine.main"]}
+  :test {:extra-paths ["test"]
+         :main-opts ["-m" "audit-time-machine.test-runner"]}}}

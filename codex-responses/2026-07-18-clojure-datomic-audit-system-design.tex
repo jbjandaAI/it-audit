@@ -1,0 +1,851 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=20mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{float}
+
+\usetikzlibrary{arrows.meta,backgrounds,calc,fit,positioning,shapes.geometric}
+
+\definecolor{AuditGreen}{HTML}{285F4D}
+\definecolor{AuditDark}{HTML}{173F33}
+\definecolor{AuditBlue}{HTML}{315F78}
+\definecolor{AuditGold}{HTML}{8A650E}
+\definecolor{AuditRed}{HTML}{8A3E37}
+\definecolor{SoftGreen}{HTML}{EAF4EF}
+\definecolor{SoftBlue}{HTML}{EDF4F8}
+\definecolor{SoftGold}{HTML}{FFF7E4}
+\definecolor{SoftRed}{HTML}{FBEFED}
+\definecolor{LineGray}{HTML}{CAD6D0}
+\definecolor{TextGray}{HTML}{4E5E57}
+\definecolor{CodeBackground}{HTML}{F5F7F6}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=AuditGreen,
+  urlcolor=AuditBlue,
+  citecolor=AuditGreen,
+  pdftitle={Audit Evidence Ledger: Clojure and Datomic System Design},
+  pdfauthor={Codex},
+  pdfsubject={System architecture for point-in-time audit evidence and finding closure}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Audit Evidence Ledger}
+\rhead{System Design}
+\cfoot{\thepage}
+
+\setlist[itemize]{leftmargin=1.4em,itemsep=3pt,topsep=5pt}
+\setlist[enumerate]{leftmargin=1.6em,itemsep=3pt,topsep=5pt}
+\renewcommand{\arraystretch}{1.25}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\lstdefinelanguage{Clojure}{
+  morekeywords={def,defn,defrecord,fn,let,if,when,cond,case,do,->,->>,as->,ns,require},
+  sensitive=true,
+  morecomment=[l]{;},
+  morestring=[b]"
+}
+\lstset{
+  language=Clojure,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{CodeBackground},
+  frame=single,
+  rulecolor=\color{LineGray},
+  keywordstyle=\color{AuditGreen}\bfseries,
+  commentstyle=\color{TextGray}\itshape,
+  stringstyle=\color{AuditBlue},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  tabsize=2,
+  xleftmargin=4pt,
+  xrightmargin=4pt
+}
+
+\tikzset{
+  component/.style={
+    draw=AuditGreen,
+    fill=SoftGreen,
+    rounded corners=2mm,
+    align=center,
+    minimum height=10mm,
+    text width=31mm,
+    font=\small
+  },
+  datastore/.style={
+    cylinder,
+    shape border rotate=90,
+    aspect=0.22,
+    draw=AuditBlue,
+    fill=SoftBlue,
+    align=center,
+    minimum height=13mm,
+    text width=28mm,
+    font=\small
+  },
+  external/.style={
+    draw=AuditGold,
+    fill=SoftGold,
+    rounded corners=2mm,
+    align=center,
+    minimum height=10mm,
+    text width=30mm,
+    font=\small
+  },
+  security/.style={
+    draw=AuditRed,
+    fill=SoftRed,
+    rounded corners=2mm,
+    align=center,
+    minimum height=10mm,
+    text width=30mm,
+    font=\small
+  },
+  flow/.style={-{Latex[length=2.2mm]},thick,draw=TextGray},
+  eventflow/.style={-{Latex[length=2.2mm]},thick,dashed,draw=AuditBlue},
+  group/.style={draw=LineGray,dashed,rounded corners=3mm,inner sep=5mm}
+}
+
+\newcommand{\decision}[1]{%
+  \begin{center}
+    \fcolorbox{AuditGreen}{SoftGreen}{%
+      \parbox{0.91\textwidth}{\textbf{Architecture decision.} #1}%
+    }
+  \end{center}
+}
+
+\newcommand{\risknote}[1]{%
+  \begin{center}
+    \fcolorbox{AuditGold}{SoftGold}{%
+      \parbox{0.91\textwidth}{\textbf{Important boundary.} #1}%
+    }
+  \end{center}
+}
+
+\title{%
+  \vspace{-12mm}
+  \textcolor{AuditDark}{\Huge\bfseries Audit Evidence Ledger}\\[3mm]
+  \Large A Clojure and Datomic System Design for Defensible Finding Closure
+}
+\author{Architecture proposal for Internal IT Audit}
+\date{18 July 2026\\Version 1.0}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This document designs a system that prevents a critical audit finding from becoming a mutable status cell with no defensible history. The proposed \emph{Audit Evidence Ledger} preserves evidence manifests, executes versioned controls, records decisions as time-aware Datomic facts, and allows an auditor to reproduce what was known when a finding was closed. The primary implementation uses Clojure on JDK 21, Datomic Pro, a WORM-capable object store, enterprise OpenID Connect, and OpenTelemetry. It does not replace auditor judgment and does not claim that recorded source evidence is complete merely because it was preserved.
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+\section{Executive Design Decision}
+
+\subsection{Problem being solved}
+
+Internal IT Audit identifies former vendor developers with privileged production access. Management later supplies screenshots and changes a spreadsheet status to ``closed.'' When another account is found on a secondary platform, the team cannot reliably answer:
+
+\begin{itemize}
+  \item Which systems and accounts formed the tested population?
+  \item Which rule version was executed against which evidence snapshot?
+  \item What exceptions were returned, reviewed, waived, or unresolved?
+  \item Who requested, reviewed, and approved closure, and at what time?
+  \item What did the Audit Committee's data actually show on the reporting date?
+\end{itemize}
+
+The source problem is described in the accompanying audit-history response \cite{source-problem}. It is a loss of evidence lineage and point-in-time accountability, not merely a missing document.
+
+\decision{Build an evidence and decision ledger centered on immutable values and accumulated facts. Store structured audit facts and their chronology in Datomic; store large evidence objects in WORM-capable object storage; perform deterministic control evaluation in Clojure; require explicit, policy-enforced closure decisions.}
+
+\subsection{Measurable outcome}
+
+For any finding and reporting instant, an authorized auditor must be able to generate a reproducibility package containing:
+
+\begin{enumerate}
+  \item the finding, risk, control, system scope, and owners as of that instant;
+  \item the immutable evidence manifest and content hashes;
+  \item the approved rule version and its parameters;
+  \item the test population, exclusions, results, and exceptions;
+  \item every status transition and approval with actor and transaction time; and
+  \item an integrity verification result for all referenced evidence objects.
+\end{enumerate}
+
+\subsection{Non-goals}
+
+The first release will not be a general-purpose GRC platform, document authoring suite, SIEM, identity governance system, or replacement for an auditor. It will not infer completeness from immutability. A source system can provide an incomplete population; the ledger makes that omission discoverable and attributable but cannot make the source truthful.
+
+\section{Architecture Principles}
+
+\begin{enumerate}
+  \item \textbf{Values over mutable records.} Evidence snapshots, manifests, rule definitions, parameters, and test results are immutable domain values. Clojure's persistent data structures and functional style make transformations explicit \cite{clojure-state,clojure-fp}.
+  \item \textbf{Facts accumulate; history remains queryable.} Datomic transactions assert and retract datoms rather than updating history away. Point-in-time and history views are first-class capabilities \cite{datomic-intro,datomic-filters}.
+  \item \textbf{Separate facts from blobs.} Datomic stores searchable metadata, relationships, hashes, and decisions. Evidence files live in encrypted object storage with versioning and WORM retention.
+  \item \textbf{Closure is a guarded business transaction.} A finding cannot move to \texttt{:closed} unless required evidence, successful independent validation, population attestation, and role separation exist in the transaction basis.
+  \item \textbf{Every conclusion is reproducible.} A test run records the rule artifact hash, rule version, parameters, runtime version, input manifest, and output hash.
+  \item \textbf{Side effects are explicit and idempotent.} Email, ticketing, and event publication occur after the system commits an intent fact. Dispatchers use idempotency keys and tolerate retries.
+  \item \textbf{Least privilege and separation of duties.} Management may propose remediation; an assigned auditor validates it; a different authorized approver closes critical findings.
+\end{enumerate}
+
+\section{High-Level Architecture}
+
+Figure~\ref{fig:architecture} shows the recommended logical architecture. Solid lines represent synchronous requests or database access; dashed lines represent asynchronous events and telemetry.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=12mm and 15mm]
+  \node[external] (users) {Auditors, Management, Audit Committee};
+  \node[security, right=of users] (idp) {Enterprise IdP\\OIDC + MFA};
+  \node[component, right=of idp] (edge) {WAF / API Gateway\\rate limits + TLS};
+  \node[component, right=of edge] (web) {Web UI\\React + TypeScript};
+
+  \node[component, below=18mm of edge] (api) {Clojure API Peers\\Ring + Reitit + Malli};
+  \node[component, left=of api] (worker) {Clojure Workers\\ingest, test, export};
+  \node[component, right=of api] (dispatch) {Event Dispatcher\\idempotent outbox};
+
+  \node[datastore, below=20mm of api] (datomic) {Datomic Pro\\facts + history};
+  \node[component, left=of datomic] (tx) {Active / Standby\\Transactors};
+  \node[datastore, left=of tx] (storage) {HA SQL Storage\\for Datomic};
+  \node[datastore, right=of datomic] (objects) {Object Store\\WORM + KMS};
+
+  \node[external, left=of worker] (sources) {Source Systems\\IAM, CMDB, tickets, files};
+  \node[external, below right=19mm and 48mm of dispatch] (bus) {Kafka / Enterprise Bus\\optional at scale};
+  \node[external, right=of bus] (downstream) {Email, ITSM, SIEM, Reports};
+  \node[external, below=19mm of datomic] (otel) {OpenTelemetry Collector\\metrics, logs, traces};
+
+  \draw[flow] (users) -- (idp);
+  \draw[flow] (idp) -- (edge);
+  \draw[flow] (edge) -- (web);
+  \draw[flow] (web) -- (api);
+  \draw[flow] (edge) -- (api);
+  \draw[flow] (sources) -- (worker);
+  \draw[flow] (worker) -- (datomic);
+  \draw[flow] (api) -- (datomic);
+  \draw[flow] (dispatch) -- (datomic);
+  \draw[flow] (worker) -- (objects);
+  \draw[flow] (api) -- (objects);
+  \draw[flow] (datomic) -- (tx);
+  \draw[flow] (tx) -- (storage);
+  \draw[eventflow] (dispatch) -- (bus);
+  \draw[eventflow] (bus) -- (downstream);
+  \draw[eventflow] (api) -- (otel);
+  \draw[eventflow] (worker) -- (otel);
+  \draw[eventflow] (tx) -- (otel);
+
+  \begin{scope}[on background layer]
+    \node[group,fit=(worker)(api)(dispatch),label={[font=\bfseries\color{AuditDark}]above:Clojure application tier}] {};
+    \node[group,fit=(storage)(tx)(datomic)(objects),label={[font=\bfseries\color{AuditBlue}]below:Systems of record}] {};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{Logical architecture for the Audit Evidence Ledger}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Component responsibilities}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{31mm}YY}
+\toprule
+\textbf{Component} & \textbf{Responsibility} & \textbf{Design constraint} \\
+\midrule
+Web UI & Finding workbench, evidence review, test results, closure decision, point-in-time report. & Never treats a client-side state transition as authoritative. \\
+Clojure API peers & Authentication context, authorization, command validation, queries, transaction submission, signed download links. & All commands carry actor, purpose, request ID, and optimistic basis. \\
+Clojure workers & Source ingestion, malware/checksum checks, manifest creation, rule execution, scheduled retests, report export. & Inputs and outputs are immutable; jobs are idempotent. \\
+Datomic Pro & Domain facts, relationships, transaction provenance, current view, history, and as-of queries. & No \texttt{:db/noHistory} on audit-relevant attributes; tightly restrict excision. \\
+Object store & Evidence binaries, generated exports, and rule artifacts. & Encryption, versioning, retention, legal hold, and WORM where policy requires it. \\
+Event dispatcher & Converts committed intent facts into downstream events or notifications. & At-least-once delivery with deterministic idempotency keys. \\
+Enterprise IdP & Authentication, MFA, group claims, identity lifecycle. & The application maps claims to fine-grained domain permissions. \\
+Telemetry platform & Correlated metrics, traces, structured application logs, and security events. & Never log raw sensitive evidence or access tokens. \\
+\bottomrule
+\end{tabularx}
+\caption{Logical component responsibilities}
+\end{table}
+
+\section{Recommended Technology Stack}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{29mm}L{43mm}Y}
+\toprule
+\textbf{Layer} & \textbf{Recommendation} & \textbf{Reason and caveat} \\
+\midrule
+Runtime & Clojure 1.12.x on JDK 21 LTS & Stable JVM operational model; JDK 21 is supported by current Datomic Pro documentation. Pin exact approved versions after compatibility and vulnerability testing. \\
+Build & Clojure CLI, \texttt{deps.edn}, \texttt{tools.build} & Official dependency and build path; produce a reproducible uberjar or OCI image \cite{clojure-cli}. \\
+HTTP API & Ring + Reitit & Data-driven routes, middleware, coercion, and OpenAPI support \cite{reitit}. \\
+Validation & Malli & Represent request and domain schemas as data; use it at untrusted boundaries. Datomic schema and transaction invariants remain authoritative. \\
+Lifecycle & Integrant & Explicit, testable construction and shutdown of the HTTP server, Datomic connection, workers, and telemetry. \\
+Database & Datomic Pro, Peer API & Deployment flexibility and in-process query capability. Operate active/standby transactors and a supported HA storage service \cite{datomic-deployment}. \\
+Evidence storage & S3-compatible object store with WORM; AWS S3 Object Lock when on AWS & Large blobs do not belong in Datomic. Object Lock provides retention and legal holds under a WORM model \cite{s3-object-lock}. \\
+Frontend & React + TypeScript and the bank's design system & Broad staffing and accessibility tooling. Use ClojureScript only when the organization can sustainably operate it. \\
+Authentication & Existing enterprise IdP using OIDC, MFA, and short-lived tokens & Avoid a local password database. Keycloak is a self-hosted option; Entra ID, Okta, or an approved bank IdP are equally valid. \\
+Events & No broker for MVP; Kafka or the bank's event bus at scale & Direct source ingestion is simpler initially. Add durable event streaming for continuous high-volume feeds or broad downstream integration \cite{kafka}. \\
+Observability & OpenTelemetry Java agent and Collector; existing metrics/log/SIEM backends & The Java agent is the recommended starting point for automatic JVM instrumentation \cite{otel-java}. Add manual spans for domain operations. \\
+Testing & \texttt{clojure.test}, Kaocha, \texttt{test.check}, Datomic Local for fast tests & Combine examples, generative invariants, API contract tests, and production-like Datomic Pro integration tests. \\
+Deployment & OCI containers for application peers/workers; hardened VMs or approved platform for transactors & Do not co-locate all Datomic processes on one host. Keep stateful topology aligned with Datomic operational guidance. \\
+Secrets and keys & Enterprise Vault/KMS/HSM & Rotate secrets and signing/encryption keys; keep credentials out of source, images, Datomic, and logs. \\
+\bottomrule
+\end{tabularx}
+\caption{Recommended stack; versions must be pinned in the implementation baseline}
+\end{table}
+
+\subsection{Why Datomic Pro rather than Datomic Cloud}
+
+The baseline assumes the bank may need on-premises or hybrid deployment, its own network controls, and a peer-based Clojure query model. Datomic Pro supports pluggable storage and deployment flexibility, while Datomic Cloud is AWS-only and abstracts more operations \cite{datomic-intro}. If the organization is fully committed to AWS, an architecture decision record may select Datomic Cloud instead; the logical fact model and most application boundaries remain the same.
+
+\section{Domain and Fact Model}
+
+The model connects conclusions to the exact evidence and execution that produced them. Figure~\ref{fig:fact-model} shows the core relationships. These are logical entities; Datomic reference attributes implement the links.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[node distance=13mm and 18mm]
+  \node[component] (finding) {Finding};
+  \node[component, left=of finding] (risk) {Risk};
+  \node[component, above=of finding] (control) {Control};
+  \node[component, right=of finding] (decision) {Decision};
+  \node[component, below=of finding] (test) {Test Run};
+  \node[component, left=of test] (snapshot) {Population Snapshot};
+  \node[component, left=of snapshot] (system) {System / Account};
+  \node[component, right=of test] (rule) {Rule Version};
+  \node[component, below=of snapshot] (evidence) {Evidence Manifest};
+  \node[component, above=of decision] (actor) {Actor / Role};
+  \node[component, below=of test] (exception) {Exception};
+  \node[component, right=of exception] (action) {Remediation Action};
+
+  \draw[flow] (finding) -- node[above,font=\scriptsize]{addresses} (risk);
+  \draw[flow] (finding) -- node[right,font=\scriptsize]{tests} (control);
+  \draw[flow] (finding) -- node[above,font=\scriptsize]{has} (decision);
+  \draw[flow] (finding) -- node[right,font=\scriptsize]{validated by} (test);
+  \draw[flow] (test) -- node[above,font=\scriptsize]{uses} (snapshot);
+  \draw[flow] (test) -- node[above,font=\scriptsize]{executes} (rule);
+  \draw[flow] (snapshot) -- node[above,font=\scriptsize]{covers} (system);
+  \draw[flow] (snapshot) -- node[right,font=\scriptsize]{declared by} (evidence);
+  \draw[flow] (test) -- node[right,font=\scriptsize]{produces} (exception);
+  \draw[flow] (decision) -- node[right,font=\scriptsize]{made by} (actor);
+  \draw[flow] (exception) -- node[above,font=\scriptsize]{resolved by} (action);
+  \draw[flow] (action.east) -- ++(10mm,0) |- node[pos=0.66,right,font=\scriptsize]{supports} (decision.east);
+\end{tikzpicture}%
+}
+\caption{Core fact relationships}
+\label{fig:fact-model}
+\end{figure}
+
+\subsection{Key entities and attributes}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{L{27mm}L{55mm}Y}
+\toprule
+\textbf{Entity} & \textbf{Representative attributes} & \textbf{Purpose} \\
+\midrule
+Finding & \texttt{:finding/id}, \texttt{:finding/status}, \texttt{:finding/risk}, \texttt{:finding/control}, \texttt{:finding/severity} & The issue whose current state and full state-transition history must be defensible. \\
+Evidence manifest & \texttt{:evidence/id}, \texttt{:evidence/object-uri}, \texttt{:evidence/version-id}, \texttt{:evidence/sha256}, \texttt{:evidence/collected-at}, \texttt{:evidence/source} & Metadata and integrity anchor for an immutable object or collection. \\
+Population snapshot & \texttt{:snapshot/id}, \texttt{:snapshot/evidence}, \texttt{:snapshot/systems}, \texttt{:snapshot/count}, \texttt{:snapshot/exclusions}, \texttt{:snapshot/attested-by} & Explicit definition of what was and was not tested. \\
+Rule version & \texttt{:rule/id}, \texttt{:rule/version}, \texttt{:rule/artifact-sha256}, \texttt{:rule/approved-by}, \texttt{:rule/effective-from} & Approved, immutable control logic and parameters. \\
+Test run & \texttt{:test-run/id}, \texttt{:test-run/snapshot}, \texttt{:test-run/rule-version}, \texttt{:test-run/outcome}, \texttt{:test-run/runtime}, \texttt{:test-run/result-sha256} & Reproducible evaluation that ties exact inputs to exact outputs. \\
+Exception & \texttt{:exception/id}, \texttt{:exception/test-run}, \texttt{:exception/subject}, \texttt{:exception/reason}, \texttt{:exception/disposition} & A failed or manually reviewed condition, including waivers. \\
+Decision & \texttt{:decision/type}, \texttt{:decision/finding}, \texttt{:decision/test-run}, \texttt{:decision/actor}, \texttt{:decision/rationale} & Proposal, validation, approval, rejection, reopening, or risk acceptance. \\
+Transaction & \texttt{:db/txInstant}, \texttt{:tx/actor}, \texttt{:tx/request-id}, \texttt{:tx/purpose}, \texttt{:tx/source-ip} & Domain provenance attached to the Datomic transaction entity. \\
+\bottomrule
+\end{tabularx}
+\caption{Representative Datomic model}
+\end{table}
+
+\subsection{Transaction provenance}
+
+Every write command adds provenance to the transaction entity. The application must derive the actor from the verified token, not accept it from the request body.
+
+\begin{lstlisting}[caption={Illustrative transaction data; attribute names are a design sketch}]
+[{:db/id "datomic.tx"
+  :tx/actor [:user/id "U-8"]
+  :tx/request-id #uuid "2cd6bfc5-c7c2-4e93-b38b-3f3f6b1f79f7"
+  :tx/purpose :purpose/close-finding
+  :tx/correlation-id "req-20260718-01882"}
+
+ {:decision/id #uuid "37ad1f1b-3f55-40bc-88c4-6a3cc65f6492"
+  :decision/type :decision/approve-closure
+  :decision/finding [:finding/id "F-17"]
+  :decision/test-run [:test-run/id "T-9"]
+  :decision/actor [:user/id "U-8"]
+  :decision/rationale "Independent retest passed for approved population"}]
+\end{lstlisting}
+
+\subsection{Closure invariant}
+
+Use both service-layer validation and a Datomic transaction function or equivalent atomic guard. Service validation gives clear errors; the transaction guard prevents concurrent callers from bypassing the rule.
+
+A critical finding may become closed only when, in the database value at transaction start:
+
+\begin{itemize}
+  \item an approved, non-expired population snapshot covers every in-scope system;
+  \item the referenced test run used an approved rule version and completed successfully;
+  \item no unresolved high-severity exception remains;
+  \item evidence object hashes and version identifiers are present and verified;
+  \item management's proposer, auditor's validator, and closure approver satisfy role separation;
+  \item required rationale and remediation links exist; and
+  \item the command's expected finding version or basis still matches, preventing stale approval.
+\end{itemize}
+
+\subsection{Point-in-time and history queries}
+
+Datomic's \texttt{as-of} view answers what the application knew at a reporting basis; its history view exposes assertions and retractions over time \cite{datomic-filters}. Application query functions should accept a database value so the same query works against current and historical bases.
+
+\begin{lstlisting}[caption={Application query functions accept a database value}]
+(defn finding-view [db finding-id]
+  ;; Pull finding, decisions, tests, evidence, actors and actions
+  ;; from the supplied current or as-of database value.
+  ...)
+
+(defn closure-date-view [conn finding-id basis-t]
+  (finding-view (d/as-of (d/db conn) basis-t) finding-id))
+
+(defn finding-history [conn finding-id]
+  ;; Query additions/retractions and transaction provenance.
+  ...)
+\end{lstlisting}
+
+\risknote{Datomic history is an application audit trail, not automatically a legally immutable archive. Administrative controls, backup, access monitoring, retention, restricted excision, and independently protected object evidence are still required.}
+
+\section{Core Workflows}
+
+\subsection{Evidence ingestion}
+
+\begin{enumerate}
+  \item A connector or authorized user creates an ingestion request with source, scope, collection instant, expected systems, and a unique idempotency key.
+  \item The worker streams the object to a quarantine bucket, calculates SHA-256, checks type and size, scans for malware, and validates the declared schema.
+  \item The worker creates a population manifest: source systems, query or export identifier, row count, time range, inclusion criteria, exclusions, and collector identity.
+  \item The approved object version moves under retention or legal hold. The application transacts evidence and snapshot facts only after storage confirms the version and checksum.
+  \item A completeness attestor compares the manifest with the CMDB or agreed scope. Missing platforms become exceptions rather than silent omissions.
+\end{enumerate}
+
+\subsection{Versioned control execution}
+
+The rule engine is an ordinary Clojure namespace with pure domain functions. Infrastructure code loads a manifest and normalized rows; domain code maps values to deterministic results; an adapter persists the result.
+
+\begin{lstlisting}[caption={Pure privileged-access control evaluation}]
+(defn former-vendor-privileged-access
+  [{:keys [accounts terminated-vendors in-scope-system-ids]}]
+  (->> accounts
+       (filter #(contains? in-scope-system-ids (:system/id %)))
+       (filter :account/privileged?)
+       (filter #(contains? terminated-vendors (:account/owner-id %)))
+       (mapv #(select-keys % [:system/id :account/id :account/owner-id]))))
+\end{lstlisting}
+
+The test run records the normalized input hash, rule artifact hash, rule version, parameter map, runtime image digest, start and finish times, result hash, result count, and any execution error. A replay job verifies that the same artifacts produce the same result; differences become integrity alerts.
+
+\subsection{Finding closure sequence}
+
+Figure~\ref{fig:closure-sequence} shows the guarded closure path. The transaction guard is the final authority; downstream notifications happen only after commit.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1.55cm,y=0.88cm,font=\small]
+  \foreach \name/\x in {Manager/0,API/2.2,Rule/4.4,Datomic/6.6,Auditor/8.8,Dispatcher/11.0}
+    {\node[font=\bfseries] at (\x,0) {\name}; \draw[LineGray] (\x,-0.35) -- (\x,-10.5);}
+
+  \draw[flow] (0,-1) -- node[above]{submit remediation + evidence} (2.2,-1);
+  \draw[flow] (2.2,-2) -- node[above]{persist manifest facts} (6.6,-2);
+  \draw[flow] (2.2,-3) -- node[above]{execute approved test} (4.4,-3);
+  \draw[flow] (4.4,-4) -- node[above]{record result + exceptions} (6.6,-4);
+  \draw[flow] (2.2,-5) -- node[above]{request validation} (8.8,-5);
+  \draw[flow] (8.8,-6) -- node[above]{approve closure command} (2.2,-6);
+  \draw[flow] (2.2,-7) -- node[above]{atomic guard + transact} (6.6,-7);
+  \draw[flow] (6.6,-8) -- node[above]{committed basis-t} (2.2,-8);
+  \draw[eventflow] (6.6,-9) -- node[above]{pending notification fact} (11.0,-9);
+  \draw[eventflow] (11.0,-10) -- node[above]{idempotent notifications} (0,-10);
+
+  \node[draw=AuditRed,fill=SoftRed,rounded corners,align=left,text width=54mm]
+    at (8.8,-2.7) {Reject if scope is incomplete, test failed, exceptions remain, evidence hash fails, or role separation is violated.};
+\end{tikzpicture}%
+}
+\caption{Critical finding closure sequence}
+\label{fig:closure-sequence}
+\end{figure}
+
+\subsection{Reopening}
+
+Reopening never erases the earlier closure. A new decision and status transaction records the trigger, later evidence, affected scope, and actor. Point-in-time reporting still shows that the finding was closed at the earlier basis; current reporting shows that it is reopened. This distinction is the core value of the system.
+
+\section{Clojure Application Design}
+
+\subsection{Modular-monolith first}
+
+Start with a modular monolith deployed as separately scalable API and worker processes from the same codebase. This preserves simple transactions and shared domain logic. Split services only when a measured scaling, security, or ownership boundary justifies the operational cost.
+
+\begin{lstlisting}[caption={Recommended namespace boundaries}]
+audit-ledger/
+  src/audit_ledger/
+    domain/          ; pure values, rules, state transitions
+    application/     ; commands, queries, use-case orchestration
+    datomic/         ; schema, pull patterns, queries, tx builders
+    evidence/        ; object store port, hashing, manifests
+    ingestion/       ; source adapters and normalization
+    http/            ; Ring handlers, Reitit routes, middleware
+    auth/            ; claims, permissions, policy decisions
+    dispatch/        ; durable intent reader, idempotent adapters
+    reporting/       ; as-of views and reproducibility packages
+    observability/   ; metrics, tracing, structured security events
+    system.clj       ; Integrant assembly only
+  test/
+  resources/
+    datomic/schema.edn
+    config.edn
+  deps.edn
+  build.clj
+\end{lstlisting}
+
+\subsection{Ports and adapters}
+
+Keep domain functions independent of Datomic, HTTP, S3, Kafka, and the identity provider. Define narrow protocols or function maps for evidence storage, clock, identity lookup, event publication, and database commands. This enables fast tests with in-memory values and focused contract tests for each adapter.
+
+\subsection{Command handling pattern}
+
+Each mutating endpoint follows the same path:
+
+\begin{enumerate}
+  \item authenticate the token and create a trusted request context;
+  \item coerce and validate the input with Malli;
+  \item authorize the action using role, assignment, finding severity, and state;
+  \item load the minimum database facts at a known basis;
+  \item calculate a transaction value using pure functions;
+  \item submit the guarded transaction with provenance;
+  \item return the committed basis and resource representation; and
+  \item record metrics and a security event without sensitive payloads.
+\end{enumerate}
+
+\subsection{API surface}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{42mm}L{22mm}Y}
+\toprule
+\textbf{Endpoint} & \textbf{Actor} & \textbf{Purpose} \\
+\midrule
+POST \path{/v1/evidence-ingestions} & Contributor & Create a scoped, idempotent ingestion request and upload session. \\
+GET \path{/v1/evidence/:id/integrity} & Auditor & Verify object version, hash, retention, and manifest. \\
+POST \path{/v1/test-runs} & Auditor / worker & Execute an approved rule against an approved snapshot. \\
+POST \path{/v1/findings/:id/closure-proposals} & Management & Submit remediation evidence; cannot close. \\
+POST \path{/v1/findings/:id/validations} & Assigned auditor & Accept or reject evidence and test results. \\
+POST \path{/v1/findings/:id/closure-decisions} & Approver & Execute the guarded closure transaction. \\
+POST \path{/v1/findings/:id/reopen} & Auditor / approver & Add a reopening decision and current status. \\
+GET \path{/v1/findings/:id?basis-t=...} & Authorized reader & Return the finding graph as of an exact Datomic basis. \\
+GET \path{/v1/findings/:id/history} & Auditor & Return ordered transitions and transaction provenance. \\
+POST {\scriptsize\path{/v1/reproducibility-packages}} & Auditor & Generate a signed package for a finding and reporting basis. \\
+\bottomrule
+\end{tabularx}
+\caption{Initial API surface}
+\end{table}
+
+Use an idempotency key on all commands. Return \texttt{409 Conflict} for stale basis or duplicate semantic commands, \texttt{422 Unprocessable Entity} for unmet business invariants, and \texttt{403 Forbidden} for denied authority. Do not reveal the existence of evidence outside the caller's audit scope.
+
+\section{Security and Audit Controls}
+
+\subsection{Authorization model}
+
+Authentication comes from the enterprise IdP; authorization remains application-specific. Use a combination of roles and attributes:
+
+\begin{itemize}
+  \item \textbf{Roles:} evidence contributor, management owner, auditor, audit approver, committee reader, platform operator, security administrator.
+  \item \textbf{Attributes:} assigned engagement, legal entity, business unit, system classification, finding severity, data residency, and conflict-of-interest markers.
+  \item \textbf{Separation:} a management owner cannot validate or close; an evidence collector cannot independently approve the same critical closure; platform administrators cannot make audit decisions.
+\end{itemize}
+
+Permissions are policy-as-data evaluated by pure Clojure functions. Store the policy version used for each decision. High-risk policy changes require code review or dual authorization and generate security events.
+
+\subsection{Evidence integrity and confidentiality}
+
+\begin{itemize}
+  \item Stream uploads; never load large evidence into application heap.
+  \item Calculate SHA-256 while streaming and compare it after retrieval.
+  \item Store the object version ID, hash, size, media type, encryption key ID, retention mode, retention date, and legal-hold state in Datomic.
+  \item Use TLS for all connections and KMS/HSM-backed keys at rest.
+  \item Use short-lived signed download URLs after an authorization decision; bind them to one object version and a short expiry.
+  \item Quarantine and malware-scan untrusted files before making them reviewable.
+  \item Minimize personal data; tokenize identifiers when full values are unnecessary for testing.
+  \item Apply retention by evidence class and legal hold, not a single global duration.
+\end{itemize}
+
+\subsection{Administrative controls}
+
+Application and database operators are powerful users and must be independently monitored. Require privileged access management, MFA, just-in-time elevation, session recording where approved, reviewed break-glass access, separate production identities, and alerts for schema change, excision, retention bypass, key policy change, or bulk export.
+
+\subsection{Threats and mitigations}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{38mm}YY}
+\toprule
+\textbf{Threat} & \textbf{Primary mitigation} & \textbf{Residual concern} \\
+\midrule
+Incomplete source population & Manifest plus CMDB scope reconciliation; explicit exclusions; attestation. & CMDB may itself be incomplete; auditor sampling remains necessary. \\
+Evidence replaced after approval & Version-specific object reference, SHA-256, WORM retention, integrity checks. & Compromised collector could submit false evidence initially. \\
+Unauthorized closure & Transaction guard, ABAC, MFA, three-role separation for critical findings. & Collusion remains a governance risk. \\
+History tampering by administrator & Restricted admin paths, monitored excision, backups, WORM exports, separate security oversight. & Datomic is not a blockchain or independent proof system. \\
+Replay or duplicate command & OIDC token validation, nonce/request ID, idempotency key, optimistic basis check. & External notifications remain at-least-once. \\
+Sensitive data leakage & Scope-based authorization, encryption, redacted logs, short-lived downloads, DLP. & Authorized users may still mishandle downloaded data. \\
+Rule changed to force a pass & Immutable versioned rule artifact, approvals, artifact hash, replay tests. & An approved but flawed rule still requires professional review. \\
+\bottomrule
+\end{tabularx}
+\caption{Selected threat model}
+\end{table}
+
+\section{Deployment and Reliability}
+
+\subsection{Production topology}
+
+Figure~\ref{fig:deployment} shows a two-zone Datomic Pro topology. The storage service and object store use their own HA and backup mechanisms. Exact products depend on the bank's approved platform.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[node distance=11mm and 14mm]
+  \node[external] (lb) {Load Balancer};
+  \node[component, below left=of lb] (api1) {API Peer A\\Zone A};
+  \node[component, below right=of lb] (api2) {API Peer B\\Zone B};
+  \node[component, below=of api1] (worker1) {Worker A\\Zone A};
+  \node[component, below=of api2] (worker2) {Worker B\\Zone B};
+  \node[component, below=of worker1] (active) {Active Transactor\\Zone A};
+  \node[component, below=of worker2] (standby) {Standby Transactor\\Zone B};
+  \node[datastore, below right=18mm and -6mm of active] (sql) {HA SQL Storage\\multi-zone};
+  \node[datastore, right=of sql] (obj) {WORM Object Store\\cross-zone};
+  \node[external, below=of sql] (backup) {Encrypted Backups\\separate account / site};
+
+  \draw[flow] (lb) -- (api1);
+  \draw[flow] (lb) -- (api2);
+  \draw[flow] (api1) -- (active);
+  \draw[flow] (api2) -- (active);
+  \draw[flow] (worker1) -- (active);
+  \draw[flow] (worker2) -- (active);
+  \draw[flow] (active) -- (sql);
+  \draw[eventflow] (standby) -- node[above,font=\scriptsize]{failover} (active);
+  \draw[flow] (standby) -- (sql);
+  \draw[flow] (worker1) -- (obj);
+  \draw[flow] (worker2) -- (obj);
+  \draw[eventflow] (sql) -- (backup);
+  \draw[eventflow] (obj) -- (backup);
+
+  \begin{scope}[on background layer]
+    \node[group,fit=(api1)(worker1)(active),label={[font=\bfseries\color{AuditDark}]left:Zone A}] {};
+    \node[group,fit=(api2)(worker2)(standby),label={[font=\bfseries\color{AuditDark}]right:Zone B}] {};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{Recommended production deployment topology}
+\label{fig:deployment}
+\end{figure}
+
+Datomic's production guidance describes an active transactor, standby transactor, storage service, and one or more peers \cite{datomic-deployment}. Do not use embedded development storage in production. Separate application scaling from transactor operation; reads scale through peers, while writes are serialized by the transactor.
+
+\subsection{Availability and recovery objectives}
+
+The business owner must approve final objectives after a business impact analysis. Initial engineering targets are:
+
+\begin{itemize}
+  \item monthly availability target of 99.9 percent for interactive use;
+  \item recovery time objective (RTO) of four hours;
+  \item recovery point objective (RPO) of fifteen minutes for database facts and zero accepted loss for retained evidence objects once an ingestion is acknowledged;
+  \item annual full regional/site recovery exercise and quarterly restore tests;
+  \item no closure acknowledgment until both the Datomic transaction and referenced object-version durability are confirmed.
+\end{itemize}
+
+Test failure modes: loss of an API peer, worker crash mid-upload, active transactor failover, storage latency, object-store outage, expired IdP signing keys, duplicate events, and partial downstream outage.
+
+\subsection{Event delivery}
+
+Do not send email or update ITSM from within a Datomic transaction. Instead, the same transaction records a \texttt{:dispatch/status :pending} intent with a deterministic key. A dispatcher reads committed transactions, performs the external action, and records success or retry facts. Because a process can fail after the external action but before recording success, receivers must deduplicate by key. This provides at-least-once delivery without pretending distributed side effects are atomic.
+
+\section{Observability and Operations}
+
+Use the OpenTelemetry Java agent for baseline JVM, HTTP, and client telemetry, then add manual domain spans for \texttt{ingest-evidence}, \texttt{execute-control}, \texttt{approve-closure}, \texttt{generate-as-of-report}, and \texttt{dispatch-event}. OpenTelemetry supports correlated traces, metrics, and logs on the JVM \cite{otel-java}.
+
+\subsection{Service-level indicators}
+
+\begin{itemize}
+  \item API availability and p50/p95/p99 latency by route class;
+  \item Datomic transact latency, peer cache behavior, basis lag, and transactor health;
+  \item evidence ingestion throughput, checksum failures, malware detections, and quarantine age;
+  \item test queue depth, execution latency, replay mismatch, and error rate by rule version;
+  \item pending dispatch age, retry count, and dead-letter volume;
+  \item failed authorization, break-glass use, evidence download volume, and administrative changes;
+  \item business metrics: overdue findings, closure rejection reasons, missing-scope exceptions, and reopened findings.
+\end{itemize}
+
+\subsection{Runbooks}
+
+Create reviewed runbooks for transactor failover, object integrity failure, compromised evidence, erroneous rule version, finding reopened after reporting, IdP outage, data subject request, legal hold, key rotation, restore, and controlled excision. Every runbook distinguishes technical recovery from the audit decision needed afterward.
+
+\section{Testing Strategy}
+
+\begin{enumerate}
+  \item \textbf{Pure unit tests:} rule functions, transition calculations, authorization policy, manifests, and report shaping.
+  \item \textbf{Generative tests:} no valid command sequence closes a critical finding without required roles, evidence, scope, and a passing test; replaying the same command is idempotent.
+  \item \textbf{Datomic component tests:} schema, transaction guards, history queries, as-of queries, concurrent closure attempts, and migration compatibility.
+  \item \textbf{Contract tests:} IdP claims, object-store versioning/retention, source formats, ITSM, and event schemas.
+  \item \textbf{End-to-end tests:} evidence ingestion through closure, historical reconstruction, package export, later evidence, and reopening.
+  \item \textbf{Security tests:} authorization matrix, token confusion, insecure direct object reference, malicious files, formula injection in CSV, archive bombs, SSRF through evidence URLs, and retention bypass.
+  \item \textbf{Recovery tests:} transactor failover, backup restore, object version recovery, replay of pending dispatches, and reconciliation after outage.
+\end{enumerate}
+
+The defining acceptance test is temporal: after closing F-17, changing ownership, adding later evidence, and reopening it, the same query run against the closure basis must reproduce the exact closure-date view while the current query shows the reopened state.
+
+\section{Delivery Plan}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{19mm}L{34mm}YY}
+\toprule
+\textbf{Phase} & \textbf{Deliverable} & \textbf{Exit criteria} & \textbf{Deliberately deferred} \\
+\midrule
+0: Discovery & Control definition, data classification, scope authority, threat model, deployment ADRs. & Audit, security, legal, records management, and platform owners agree on boundaries. & Product code. \\
+1: Ledger & Finding, evidence metadata, object storage, transaction provenance, status history, as-of view. & F-17 can be closed, reconstructed, and reopened without losing history. & Automated feeds and Kafka. \\
+2: Guarded closure & Role separation, manifest attestation, transaction invariant, integrity verification, signed package. & No tested path bypasses critical closure preconditions. & Broad rule catalog. \\
+3: One control & Privileged access feed and a versioned former-vendor control test. & Exact rule and input replay to the same output; missing secondary platform becomes an exception. & Generic analytics platform. \\
+4: Operations & HA topology, backups, telemetry, security monitoring, runbooks, recovery exercise. & RTO/RPO exercise and security review pass. & Multi-region active-active. \\
+5: Scale-out & Additional controls, optional Kafka, ITSM integration, committee dashboards. & Measured volume or integration demand justifies each component. & General-purpose GRC replacement. \\
+\bottomrule
+\end{tabularx}
+\caption{Phased delivery plan}
+\end{table}
+
+\subsection{Suggested first vertical slice}
+
+Implement one end-to-end scenario before building a generic framework:
+
+\begin{enumerate}
+  \item register F-17 and its in-scope production systems;
+  \item ingest a privileged-account CSV plus a signed population manifest;
+  \item identify that the secondary platform is missing and reject closure;
+  \item ingest a corrected full population and execute rule R-3;
+  \item let management propose, an auditor validate, and a separate approver close;
+  \item generate the closure-basis reproducibility package;
+  \item add later evidence, reopen, and prove that both historical and current views are correct.
+\end{enumerate}
+
+\section{Acceptance Criteria}
+
+The system is ready for controlled production use when all of the following are demonstrated:
+
+\begin{itemize}
+  \item every closure is linked to a versioned population, evidence object versions and hashes, a rule version, a test result, a validator, and an approver;
+  \item critical closure fails atomically when any invariant is absent or stale;
+  \item an as-of query reproduces a prior report after later status, ownership, evidence, and rule changes;
+  \item history queries show ordered assertions and retractions with trusted transaction provenance;
+  \item object integrity checks detect replacement, corruption, version mismatch, or missing retention;
+  \item replaying an approved rule and evidence snapshot reproduces the recorded result;
+  \item unauthorized roles cannot infer, download, validate, close, or export out-of-scope evidence;
+  \item backup restore and transactor failover meet approved RTO and RPO;
+  \item logs and traces contain correlation identifiers but no raw evidence, secrets, or tokens;
+  \item auditors can explain an incomplete population without relying on engineering staff or database internals.
+\end{itemize}
+
+\section{Key Decisions Still Requiring Organizational Input}
+
+The logical architecture is stable, but implementation must not guess the following organizational choices:
+
+\begin{itemize}
+  \item Datomic Pro on-premises/hybrid versus Datomic Cloud on AWS;
+  \item approved HA storage service for Datomic Pro;
+  \item enterprise IdP and group/claim contract;
+  \item evidence retention schedules, legal-hold authority, and data residency;
+  \item system of record for audit scope and identity termination;
+  \item whether three-role separation is mandatory for all findings or only critical/high findings;
+  \item signed export requirements and whether an independent timestamping service is needed;
+  \item approved RTO, RPO, availability, and maximum evidence object size;
+  \item whether React/TypeScript or ClojureScript best matches sustainable team skills.
+\end{itemize}
+
+\section{Conclusion}
+
+The proposed system turns ``closed'' from a mutable label into a reproducible, authorized conclusion. Clojure provides a disciplined way to calculate results from stable values; Datomic preserves connected facts and their time basis; WORM-capable object storage protects large evidence artifacts; and explicit closure guards preserve audit accountability. The design succeeds when the team can show not only today's answer, but the exact evidence, scope, rule, result, and authority behind the answer that leadership saw at any prior reporting date.
+
+\begin{thebibliography}{9}
+
+\bibitem{source-problem}
+Internal IT Audit workspace,
+\emph{One Internal IT Audit Problem Clojure and Datomic Solve}, 18 July 2026.\\
+\url{2026-07-18-clojure-datomic-audit-history.html}
+
+\bibitem{clojure-state}
+Clojure,
+\emph{Values and Change: Clojure's approach to Identity and State}.\\
+\url{https://clojure.org/about/state}
+
+\bibitem{clojure-fp}
+Clojure,
+\emph{Functional Programming}.\\
+\url{https://clojure.org/about/functional_programming}
+
+\bibitem{clojure-cli}
+Clojure,
+\emph{Deps and CLI Guide}.\\
+\url{https://clojure.org/guides/deps_and_cli}
+
+\bibitem{datomic-intro}
+Datomic,
+\emph{Introduction and Information Model}.\\
+\url{https://docs.datomic.com/}
+
+\bibitem{datomic-filters}
+Datomic,
+\emph{Database Filters: history, as-of, and since}.\\
+\url{https://docs.datomic.com/reference/filters.html}
+
+\bibitem{datomic-deployment}
+Datomic,
+\emph{Datomic Deployment}.\\
+\url{https://docs.datomic.com/operation/deployment.html}
+
+\bibitem{reitit}
+Metosin,
+\emph{Reitit Ring documentation}.\\
+\url{https://cljdoc.org/d/metosin/reitit-ring/}
+
+\bibitem{s3-object-lock}
+Amazon Web Services,
+\emph{Locking objects with S3 Object Lock}.\\
+\url{https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html}
+
+\bibitem{kafka}
+Apache Software Foundation,
+\emph{Apache Kafka Documentation}.\\
+\url{https://kafka.apache.org/documentation/}
+
+\bibitem{otel-java}
+OpenTelemetry,
+\emph{Java instrumentation ecosystem}.\\
+\url{https://opentelemetry.io/docs/languages/java/instrumentation/}
+
+\end{thebibliography}
+
+\end{document}

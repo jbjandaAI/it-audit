@@ -1,0 +1,585 @@
+\documentclass[11pt,oneside]{report}
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage{fontspec}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{fancyvrb}
+\usepackage{fvextra}
+\usepackage{enumitem}
+\usepackage{parskip}
+\usepackage{titlesec}
+
+\setmainfont{DejaVu Serif}
+\setsansfont{DejaVu Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=MatchLowercase]
+\definecolor{linkblue}{HTML}{165D78}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=linkblue,
+  urlcolor=linkblue,
+  pdftitle={IT Audit: Compiled Codex Responses},
+  pdfauthor={Compiled from Codex response archives}
+}
+\setlist{itemsep=3pt,topsep=5pt,leftmargin=2em}
+\setlength{\emergencystretch}{2em}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setcounter{tocdepth}{2}
+\titleformat{\chapter}[display]
+  {\normalfont\sffamily\bfseries\color{linkblue}}
+  {\chaptertitlename\ \thechapter}{10pt}{\LARGE}
+\titleformat{\section}{\Large\sffamily\bfseries\color{linkblue}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\sffamily\bfseries}{\thesubsection}{0.6em}{}
+
+\title{\sffamily\bfseries IT Audit\\[0.5em]\Large Compiled Codex Responses}
+\author{Compiled from the HTML archives in \texttt{codex-responses}}
+\date{18 July 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\clearpage
+\chapter{IT Audit - Internal Audit}
+
+\noindent\textcolor{gray}{\small Source archive: \texttt{2026-07-18-it-audit-internal-audit-job-description.html}}\par
+
+\noindent{\small\sffamily\bfseries\color{linkblue} About the job}\par
+
+Job description, responsibilities, and candidate requirements\par
+
+\section{Job Description}
+
+\begin{itemize}
+\item Assist in maintaining the IT Audit Universe, performing risk assessment, and preparing the annual audit plan.
+\item Lead the conduct of IT audit engagements, including outsourcing activities, ensuring completion of the annual audit plan in a timely and efficient manner.
+\item Prepare audit planning documents, ensuring the implementation of a risk-based audit approach in the identification of IT audit scope and objectives.
+\item Facilitate the conduct of kick-off and exit meetings and other communication with IT and business units, ensuring effective exchange of information.
+\item Spearhead the performance of audit procedures, such as interviews, system and process walkthroughs, document reviews, tests of controls, and data analysis using computer-assisted audit techniques (CAATs), ensuring thorough and effective achievement of audit objectives.
+\item Conclude the IT audit engagement, including formulating audit recommendations to improve governance, risk management, and control processes, and drafting the audit report.
+\item Perform follow-up and reporting procedures on any open or unresolved audit observations, ensuring timely remediation and implementation of recommended internal control measures.
+\item Wrap up IT audit engagements by finalizing working papers and ensuring all documents are complete, accurate, and properly filed in accordance with the Internal Audit Manual and the Bank's policies and procedures.
+\item Lead the performance of ad hoc activities such as observing business continuity and disaster recovery plan testing exercises, conducting special investigations, and addressing other requests or directives from the Board or Management.
+\item Support the IT Audit Lead in reporting audit results to the Audit Committee, ensuring clear, concise, and comprehensive communication.
+\end{itemize}
+
+\section{Requirements}
+
+\begin{itemize}
+\item Graduate of a Bachelor's Degree in Information Technology, Accounting, Banking \& Finance, Business Management, or any related course.
+\item Certified Information Systems Auditor (CISA).
+\item At least 6 years of IT audit experience.
+\item Preferably with experience in auditing corporate and network infrastructure, database security, platform security, and mobile application security.
+\item Preferably candidates who are or were previously with a Big Four audit firm, or were part of an IT internal audit team within the banking or financial industry.
+\item Preferably completed training in IT audit standards (such as ITAF) and AML/CFT.
+\item Experience in BSP rules and regulations and IT audit practices.
+\item Experience in data analytics and the use of computer-assisted audit techniques and tools.
+\item Good communication and interpersonal skills.
+\item Adaptable, willing to learn, and able to thrive in a fast-paced environment.
+\end{itemize}
+
+
+\chapter{What Is IT Audit?}
+
+\noindent\textcolor{gray}{\small Source archive: \texttt{2026-07-18-what-is-it-audit.html}}\par
+
+\noindent{\small\sffamily\bfseries\color{linkblue} A practical introduction}\par
+
+IT audit gives leaders evidence about whether technology is secure, reliable, well controlled, and aligned with the organization's goals.\par
+
+\section{IT audit, simply explained}
+
+\textbf{Information Technology (IT) audit} is an independent, structured examination of an organization's technology, processes, data, and controls. Its purpose is to determine whether IT risks are being managed effectively and whether systems support the business safely and reliably.\par
+
+An IT auditor does more than check technical settings. The auditor connects technology to business risk: Could operations stop? Could sensitive information be stolen? Could reports be inaccurate? Are important systems properly governed? The audit then uses evidence to answer those questions.\par
+
+\section{What does an IT audit examine?}
+
+\begin{itemize}
+\item \textbf{Governance:} accountability, policies, decision-making, budgets, projects, and alignment between IT and business goals.
+\item \textbf{Cybersecurity:} identity and access management, network protection, secure configuration, vulnerability management, and incident response.
+\item \textbf{Systems and data:} application controls, data accuracy, privacy, databases, interfaces, backups, and change management.
+\item \textbf{Operations and resilience:} service availability, monitoring, capacity, business continuity, and disaster recovery.
+\item \textbf{Third parties and cloud services:} outsourced providers, contracts, service commitments, security responsibilities, and concentration risk.
+\item \textbf{Compliance:} adherence to applicable laws, regulations, contracts, standards, and internal policies.
+\end{itemize}
+
+\section{What problems does IT audit address?}
+
+\noindent{\small\sffamily\bfseries 1}\par
+
+\subsection{Unknown or underestimated risk}
+
+Organizations may not see weaknesses until a breach, outage, loss, or regulatory issue occurs. IT audit identifies control gaps before they become major incidents.\par
+
+\noindent{\small\sffamily\bfseries 2}\par
+
+\subsection{Unauthorized access and data loss}
+
+Weak access controls can expose confidential data or allow improper transactions. Auditors test whether access is approved, limited, reviewed, and removed when no longer needed.\par
+
+\noindent{\small\sffamily\bfseries 3}\par
+
+\subsection{Unreliable systems and information}
+
+Faulty processing or uncontrolled changes can produce incorrect reports and business decisions. IT audit evaluates data integrity and the controls around system development and change.\par
+
+\noindent{\small\sffamily\bfseries 4}\par
+
+\subsection{Operational disruption}
+
+Technology failures can stop critical services. IT audit assesses backups, recovery capabilities, incident management, and whether resilience plans work in practice.\par
+
+\noindent{\small\sffamily\bfseries 5}\par
+
+\subsection{Regulatory and contractual exposure}
+
+Failure to meet obligations can result in penalties, legal disputes, and reputational damage. Auditors assess whether requirements are understood, implemented, and supported by evidence.\par
+
+\noindent{\small\sffamily\bfseries 6}\par
+
+\subsection{Weak accountability and inefficient controls}
+
+Unclear ownership creates gaps, while poorly designed controls add cost without reducing risk. IT audit clarifies responsibilities and recommends proportionate improvements.\par
+
+\section{How an IT audit creates value}
+
+A typical engagement follows a risk-based cycle:\par
+
+1. Identify risks and scope\par
+
+2. Test controls and evidence\par
+
+3. Report findings and actions\par
+
+4. Follow up remediation\par
+
+The outcome is practical assurance for the board and management: which controls work, which risks remain, who should act, and how urgently improvements are needed.\par
+
+\section{An important distinction}
+
+IT audit does not operate systems, own risks, or guarantee that incidents will never happen. Management owns the controls and fixes. Audit independently evaluates them, challenges assumptions, and tracks whether agreed actions are completed.\par
+
+\textbf{In short:} IT audit helps an organization trust its technology. It turns hidden technology risk into visible, prioritized, and actionable information so leaders can protect data, sustain operations, meet obligations, and make better decisions.\par
+
+
+\chapter{What Problem Does Internal IT Audit Solve?}
+
+\noindent\textcolor{gray}{\small Source archive: \texttt{2026-07-18-internal-it-audit-problem-scenario.html}}\par
+
+\noindent{\small\sffamily\bfseries\color{linkblue} Scenario-based explanation}\par
+
+Its central purpose is to give the board and senior management independent, evidence-based assurance about technology risks they cannot directly observe.\par
+
+\noindent{\small\sffamily\bfseries Hypothetical scenario}\par
+
+\section{A bank's mobile platform appears healthy}
+
+A bank launches a mobile banking platform supported by its internal technology team and an external cloud provider. Management receives a monthly dashboard showing system availability, security, and recovery readiness as “green.” No major incident has occurred, so executives and the board assume the controls are working.\par
+
+An Internal IT Audit team independently examines the evidence instead of relying only on the dashboard. Its testing finds that:\par
+
+\begin{itemize}
+\item two former vendor developers still have privileged production access;
+\item critical database activity logs are collected but nobody reviews them;
+\item backup jobs report success, but a full restoration has not been tested for 18 months;
+\item emergency application changes routinely bypass approval and testing;
+\item a critical vulnerability is overdue for remediation; and
+\item the provider's assurance report excludes a subcontractor that processes customer data.
+\end{itemize}
+
+The system has not failed yet, but the bank is exposed to unauthorized transactions, loss of customer data, an extended outage, and regulatory action. The dashboard is green because it measures activity and reported status—not whether the controls actually work.\par
+
+\section{The specific problem}
+
+\textbf{Internal IT Audit solves an assurance and visibility problem:} the people accountable for the organization—especially the board, Audit Committee, and senior management—cannot personally verify every complex IT system or rely entirely on the teams that design, operate, and report on their own controls.\par
+
+Operational teams may be competent and honest, but they can still have blind spots, competing priorities, incomplete data, or incentives to present positive results. Internal IT Audit provides an independent view by inspecting evidence, testing control operation, challenging assumptions, and reporting material gaps to people with authority to act.\par
+
+\section{What Internal IT Audit specifically addresses}
+
+\begin{longtable}{@{}L{0.20\textwidth}L{0.39\textwidth}L{0.35\textwidth}@{}}
+\toprule
+\textbf{Organizational problem} & \textbf{What it looks like} & \textbf{How Internal IT Audit responds} \\
+\midrule
+Management cannot see whether controls truly operate & A policy says access is reviewed, but reviews are late or only approved as a formality. & Selects samples, inspects evidence, reperforms checks, and determines whether the control worked consistently. \\
+\addlinespace[3pt]
+Risk information is incomplete or overly positive & Dashboards report uptime and completed tasks but omit overdue vulnerabilities or failed recovery tests. & Validates reported metrics, identifies omitted risks, and gives the Audit Committee an independent assessment. \\
+\addlinespace[3pt]
+Control ownership is fragmented & IT, cybersecurity, business units, and vendors each assume another party owns a critical safeguard. & Traces the end-to-end process, exposes accountability gaps, and recommends a named owner and deadline. \\
+\addlinespace[3pt]
+Technical weaknesses are not translated into business impact & A vulnerable server is treated as a technical backlog item even though it supports critical payments. & Connects the weakness to fraud, customer, financial, operational, and regulatory consequences so it can be prioritized correctly. \\
+\addlinespace[3pt]
+Known issues remain unresolved & Teams repeatedly extend remediation dates while the risk remains accepted informally. & Tracks agreed actions, verifies that fixes are effective, escalates overdue high-risk items, and creates accountability. \\
+\addlinespace[3pt]
+Leaders lack confidence in major technology decisions & The organization migrates to the cloud or outsources a service without knowing whether security and resilience obligations are covered. & Evaluates governance, due diligence, contracts, control design, and residual risk before or after the decision. \\
+\bottomrule
+\end{longtable}
+\section{How the scenario changes after the audit}
+
+\noindent{\small\sffamily\bfseries Before}\par
+
+\subsection{Unverified confidence}
+
+Leadership sees a green dashboard and assumes the mobile platform is adequately controlled.\par
+
+\noindent{\small\sffamily\bfseries Audit intervention}\par
+
+\subsection{Evidence-based challenge}
+
+Auditors test access, changes, logging, recovery, vulnerabilities, and vendor coverage.\par
+
+\noindent{\small\sffamily\bfseries After}\par
+
+\subsection{Informed action}
+
+Risks are visible, owners and deadlines are assigned, serious gaps are escalated, and remediation is independently verified.\par
+
+\section{What Internal IT Audit does not do}
+
+It does not own the technology risk, operate the controls, or directly repair the systems. Those are management's responsibilities. Audit reduces uncertainty and improves accountability by showing whether risks are understood, controls work, and promised corrections are actually completed.\par
+
+\textbf{In one sentence:} Internal IT Audit closes the gap between “management says technology is under control” and “the organization has independent evidence that the most important technology risks are being managed.”\par
+
+
+\chapter{What Can Clojure and Datomic Solve for Internal IT Audit?}
+
+\noindent\textcolor{gray}{\small Source archive: \texttt{2026-07-18-clojure-datomic-internal-it-audit-application.html}}\par
+
+\noindent{\small\sffamily\bfseries\color{linkblue} Application opportunity}\par
+
+The strongest opportunity is an evidence and issue-assurance platform: one that preserves what was known at a point in time, continuously evaluates controls, and makes remediation accountable.\par
+
+\noindent{\small\sffamily\bfseries Scenario}\par
+
+\section{A critical audit finding looks “closed”}
+
+Internal IT Audit found that former vendor developers retained privileged access to a bank's production systems. Management submitted a spreadsheet stating that all accounts had been removed, attached screenshots to an email, and marked the issue closed.\par
+
+Three months later, another review discovers that one account still exists in a secondary platform. The team cannot easily reconstruct:\par
+
+\begin{itemize}
+\item which systems and accounts were included in the original evidence;
+\item who changed the remediation status and when;
+\item which control test was run against which data snapshot;
+\item whether the auditor verified the fix or merely received management's assertion; and
+\item what the risk looked like when the Audit Committee was told the issue was closed.
+\end{itemize}
+
+The failure is not merely a missing spreadsheet. It is a breakdown in evidence lineage, historical truth, consistent testing, and accountability.\par
+
+\section{The part an application can solve}
+
+\textbf{A Clojure and Datomic application can reduce the gap between scattered audit evidence and defensible assurance.} It can create a consistent record of risks, controls, tests, evidence, findings, decisions, owners, and remediation events—while retaining their history and automatically identifying conditions that require auditor attention.\par
+
+The application does not replace the auditor. It gives the auditor reliable chronology, repeatable tests, connected evidence, and workflow controls so professional judgment is based on better information.\par
+
+\section{A useful application workflow}
+
+Ingest evidence from source systems\par
+
+→\par
+
+Run versioned control tests\par
+
+→\par
+
+Route exceptions and remediation\par
+
+→\par
+
+Preserve history and report assurance\par
+
+\section{Problem-to-capability mapping}
+
+\begin{longtable}{@{}L{0.23\textwidth}L{0.23\textwidth}L{0.23\textwidth}L{0.23\textwidth}@{}}
+\toprule
+\textbf{Internal IT Audit problem} & \textbf{Application capability} & \textbf{Why this stack fits} & \textbf{Result} \\
+\midrule
+Evidence is spread across email, spreadsheets, tickets, and shared drives & Register each evidence item with its source, scope, collection time, hash, related control, and test result. & Datomic models connected facts and lets the application query their relationships without flattening everything into documents. & Auditors can trace a conclusion back to the exact evidence used. \\
+\addlinespace[3pt]
+Status and evidence change after reporting & Record status transitions, revised due dates, approvals, test results, and evidence references as time-aware facts. & Datomic retains database history and supports point-in-time views, allowing questions such as “What did we know when the report was issued?” & A defensible chronology for review, escalation, and Audit Committee reporting. \\
+\addlinespace[3pt]
+Manual sampling detects problems late & Execute scheduled control tests over feeds such as users, privileges, changes, vulnerabilities, backups, and incidents. & Clojure is well suited to data transformation, composable rules, and deterministic test logic. & Auditors focus on exceptions and trends rather than repeatedly assembling data. \\
+\addlinespace[3pt]
+The same control is tested differently across engagements & Store versioned test definitions, parameters, approval state, execution time, population, sample, and outcome. & Clojure represents rules as data and pure functions; Datomic can relate each result to the rule version used. & More repeatable testing without hiding necessary auditor judgment. \\
+\addlinespace[3pt]
+Findings become overdue without effective escalation & Workflow for owner acceptance, action plans, due dates, extensions, evidence submission, validation, reopening, and escalation. & Clojure can enforce transition rules at the service boundary; Datomic transactions can record related changes consistently. & Clear ownership and fewer findings closed only on management assertion. \\
+\addlinespace[3pt]
+Risk assessment and audit planning rely on stale information & Connect systems, business services, risks, prior findings, incidents, control failures, and regulatory obligations. & Datomic's graph-like entity relationships and query model support evolving audit-universe questions. & Risk-based planning grounded in current and historical evidence. \\
+\bottomrule
+\end{longtable}
+\section{Why Clojure and Datomic are particularly relevant}
+
+\noindent{\small\sffamily\bfseries Datomic}\par
+
+\subsection{Historical truth}
+
+Facts are not updated in place in the conventional sense. New transactions add or retract assertions while history remains queryable. This is valuable for reconstructing an audit trail and producing “as of” views.\par
+
+\noindent{\small\sffamily\bfseries Datomic}\par
+
+\subsection{Connected assurance data}
+
+A finding can link to risks, controls, systems, evidence, test executions, owners, actions, and reports. Queries can follow those relationships across engagements and time.\par
+
+\noindent{\small\sffamily\bfseries Clojure}\par
+
+\subsection{Rules expressed as data}
+
+Control logic can be small, composable, testable functions with configuration kept as data. This supports versioned tests and transparent evaluation instead of opaque spreadsheet formulas.\par
+
+\noindent{\small\sffamily\bfseries Clojure}\par
+
+\subsection{Reliable data pipelines}
+
+Clojure's immutable data structures and functional style fit ingestion, normalization, comparison, exception detection, and reproducible processing across heterogeneous IT data.\par
+
+\section{Core information model}
+
+A practical model would connect these entities rather than treating each audit as an isolated folder:\par
+
+business-service system risk control engagement test-definition test-execution evidence exception finding remediation-action owner approval report\par
+
+\section{A focused first version}
+
+\noindent{\small\sffamily\bfseries 1}\par
+
+\subsection{Finding and remediation ledger}
+
+Track every status, owner, due date, extension, evidence submission, review, validation, and reopening event.\par
+
+\noindent{\small\sffamily\bfseries 2}\par
+
+\subsection{Evidence registry}
+
+Store metadata and cryptographic hashes while keeping large or sensitive files in an approved object repository.\par
+
+\noindent{\small\sffamily\bfseries 3}\par
+
+\subsection{One continuous control test}
+
+Start with a high-value use case such as terminated users retaining access or privileged accounts lacking current approval.\par
+
+\noindent{\small\sffamily\bfseries 4}\par
+
+\subsection{Point-in-time reporting}
+
+Show open risk, overdue actions, control failures, and the exact state presented at each reporting date.\par
+
+\section{What the application cannot solve by itself}
+
+\begin{itemize}
+\item \textbf{Independence:} organizational reporting lines and the Internal Audit charter establish independence, not the software.
+\item \textbf{Professional judgment:} the application can flag an exception but cannot determine full business context or materiality on its own.
+\item \textbf{Bad source data:} immutable storage preserves what was recorded; it does not prove that imported evidence was complete or truthful.
+\item \textbf{External tamper proofing:} Datomic history is valuable, but it is not automatically a legally immutable archive or blockchain. Access controls, secure ingestion, backups, retention controls, hashes, and independent monitoring are still required.
+\item \textbf{Remediation ownership:} management must still accept risk, fund improvements, and fix deficient controls.
+\end{itemize}
+
+\section{Recommended product position}
+
+Build a \textbf{continuous audit evidence and remediation platform}, not a generic document repository and not an all-purpose GRC suite. Its differentiator should be the ability to answer, with evidence: What failed? Which control and system were affected? What did we know at a particular date? Who accepted or changed the status? Was the fix independently retested? Has the same weakness appeared elsewhere?\par
+
+
+\chapter{An audit finding is “closed,” but its historical truth is lost}
+
+\noindent\textcolor{gray}{\small Source archive: \texttt{2026-07-18-clojure-datomic-audit-history.html}}\par
+
+\noindent{\small\sffamily\bfseries\color{linkblue} One concrete problem}\par
+
+Clojure and Datomic are a strong fit when Internal IT Audit must prove what was known, tested, and approved at the moment a critical finding was closed.\par
+
+\section{The Internal IT Audit problem}
+
+A bank finds that former vendor developers still have privileged production access. Management later changes a spreadsheet status to “closed” and supplies screenshots. Three months afterward, an account is discovered on a secondary platform.\par
+
+The audit team can see today's status, but it cannot reliably reconstruct which account population was examined, which test was used, what the test returned, who approved closure, or what evidence existed on that reporting date. The mutable spreadsheet preserved the latest answer by overwriting the earlier one.\par
+
+\section{What this stack solves}
+
+\textbf{It solves the loss of evidence lineage and point-in-time accountability.} Clojure encourages the application to treat evidence snapshots and control-test results as immutable values; Datomic records their assertions, retractions, relationships, transactions, and time as facts. The team can reproduce a test and ask, “What did the database know when this finding was closed?”\par
+
+\section{Why Clojure and Datomic fit together}
+
+\noindent{\small\sffamily\bfseries Clojure's philosophy}\par
+
+\subsection{Values do not change in place}
+
+An imported account inventory, a versioned control rule, and a test result are values. Small, composable functions transform the input snapshot into a result without silently modifying the input. The same rule and the same snapshot can therefore be evaluated again.\par
+
+\noindent{\small\sffamily\bfseries Datomic's fact model}\par
+
+\subsection{New facts accumulate over time}
+
+A transaction can assert that the finding is closed and retract its previous open status, while retaining both events in history. Each fact is tied to a transaction, so the application can attach the actor, timestamp, evidence, test run, and approval.\par
+
+\section{The mechanism}
+
+\noindent{\small\sffamily\bfseries 1 · Preserve inputs}\par
+
+Register the exact account inventory, source system, collection time, and evidence hash.\par
+
+\noindent{\small\sffamily\bfseries 2 · Evaluate}\par
+
+Apply a named and versioned Clojure control function to that immutable snapshot.\par
+
+\noindent{\small\sffamily\bfseries 3 · Record facts}\par
+
+Transact the result, reviewer, decision, and status so current and historical views remain queryable.\par
+
+\section{A simplified fact trail}
+
+\begin{Verbatim}[breaklines=true,breakanywhere=true,fontsize=\small]
+Finding F-17 concerns privileged access.
+Evidence E-42 is the account snapshot collected on 2026-04-30.
+Test T-9 used control rule R-3 against E-42.
+T-9 found no former-vendor accounts in the supplied population.
+Reviewer U-8 approved F-17 as closed in transaction TX-104.
+Later evidence E-61 includes account A-773 on a secondary platform.
+F-17 was reopened in transaction TX-188.
+\end{Verbatim}
+
+Those facts let an auditor see the present, reconstruct the closure-date view, inspect the full chronology, and explain why the original conclusion failed: the supplied population excluded a platform. That is much more defensible than a single status cell whose previous contents disappeared.\par
+
+\textbf{Important boundary:} this design makes the recorded reasoning traceable and reproducible; it does not prove that source evidence was complete or truthful. Auditors must still validate the population, exercise professional judgment, secure the ingestion process, and verify remediation.\par
+
+\section{Context and technical basis}
+
+\begin{itemize}
+\item \href{2026-07-18-clojure-datomic-internal-it-audit-application.html}{Internal IT Audit application scenario in this workspace}
+\item \href{https://clojure.org/about/state}{Clojure: Values and Change} — the language's approach to immutable values, identity, and state
+\item \href{https://clojure.org/about/functional_programming}{Clojure: Functional Programming} — functional calculation and immutable data structures
+\item \href{https://docs.datomic.com/}{Datomic documentation: Introduction and Information Model} — immutable datoms, transaction history, and point-in-time views
+\end{itemize}
+
+
+\chapter{Are They Limited to Numerical Data?}
+
+\noindent\textcolor{gray}{\small Source archive: \texttt{2026-07-18-clojure-datomic-data-types-salary-example.html}}\par
+
+\noindent{\small\sffamily\bfseries\color{linkblue} Clojure + Datomic}\par
+
+No. A salary amount is only one fact in a much richer business event involving people, roles, reasons, dates, approvals, policies, and history.\par
+
+\section{Short answer}
+
+\textbf{No—neither Clojure nor Datomic is limited to numerical values.} Clojure can process general-purpose data, while Datomic can store many types of facts and relationships. Numbers are useful for calculations, but strings, dates, identifiers, statuses, references, booleans, and collections are equally important.\par
+
+\noindent{\small\sffamily\bfseries Example scenario}\par
+
+\section{An employee receives a salary increase}
+
+A manager requests that Ana's monthly salary increase from PHP 85,000 to PHP 93,500 following a promotion. The increase is 10\%, takes effect on August 1, and requires approval from Human Resources and Compensation because it reaches the organization's approval threshold.\par
+
+The numerical values answer \emph{how much}. The application must also answer:\par
+
+\begin{itemize}
+\item Who is the employee, requester, and approver?
+\item Why was the increase requested?
+\item What position, department, currency, and salary band apply?
+\item When was it requested, approved, entered, and made effective?
+\item Which policy and approval workflow governed the change?
+\item Was the change rejected, approved, cancelled, or superseded?
+\end{itemize}
+
+\section{The application can model many kinds of data}
+
+\begin{longtable}{@{}L{0.20\textwidth}L{0.39\textwidth}L{0.35\textwidth}@{}}
+\toprule
+\textbf{Kind of fact} & \textbf{Salary-change example} & \textbf{Typical representation} \\
+\midrule
+Exact numbers & Old salary, new salary, percentage increase & Decimal values such as \texttt{85000.00M} \\
+\addlinespace[3pt]
+Text & Employee name and business justification & Strings \\
+\addlinespace[3pt]
+Categories and states & PHP, promotion, approved, Human Resources & Keywords or references \\
+\addlinespace[3pt]
+Dates and times & Request date, approval time, effective date & Instants, plus explicit business-date fields where needed \\
+\addlinespace[3pt]
+Identifiers & Employee ID and change-request ID & UUIDs, strings, or other unique identity attributes \\
+\addlinespace[3pt]
+Relationships & The request refers to an employee, manager, approver, position, and policy & Datomic entity references \\
+\addlinespace[3pt]
+True/false conditions & Within salary band? Additional approval required? & Booleans or derived rule results \\
+\addlinespace[3pt]
+Documents and evidence & Promotion letter or approval memo & File metadata, secure object-store reference, and content hash \\
+\bottomrule
+\end{longtable}
+\section{Illustrative Datomic-style business event}
+
+Instead of storing only Ana's latest salary, the application can represent the salary change as its own entity with business context:\par
+
+\begin{Verbatim}[breaklines=true,breakanywhere=true,fontsize=\small]
+{:salary-change/id           #uuid "7d05e243-b4a9-4e73-b119-cf0ecfca6330"
+ :salary-change/employee     [:employee/id "EMP-1042"]
+ :salary-change/old-amount   85000.00M
+ :salary-change/new-amount   93500.00M
+ :salary-change/currency     :currency/PHP
+ :salary-change/reason       "Promotion to Senior Auditor"
+ :salary-change/effective-at #inst "2026-08-01T00:00:00.000-00:00"
+ :salary-change/requested-by [:user/id "MGR-207"]
+ :salary-change/approved-by  [[:user/id "HR-018"]
+                              [:user/id "COMP-011"]]
+ :salary-change/status       :salary-change.status/approved}
+\end{Verbatim}
+
+The exact schema depends on the organization's requirements. For example, approval steps may be separate entities when their order, comments, timestamps, and decisions must each be audited.\par
+
+\section{What each technology contributes}
+
+\noindent{\small\sffamily\bfseries Clojure}\par
+
+\subsection{Rules and calculations}
+
+Clojure can calculate the increase, validate required fields, select the appropriate workflow, detect policy exceptions, and produce alerts or reports.\par
+
+\noindent{\small\sffamily\bfseries Datomic}\par
+
+\subsection{Facts, relationships, and history}
+
+Datomic can connect the employee, salary-change request, approvers, policy, and outcome, while retaining the history of assertions and retractions.\par
+
+\begin{Verbatim}[breaklines=true,breakanywhere=true,fontsize=\small]
+(defn percentage-increase
+  [{:salary-change/keys [old-amount new-amount]}]
+  (* 100M (/ (- new-amount old-amount) old-amount)))
+
+(defn extra-approval-required? [salary-change]
+  (>= (percentage-increase salary-change) 10M))
+\end{Verbatim}
+
+\section{Why the non-numerical facts matter to Internal IT Audit}
+
+An auditor is rarely interested only in whether the arithmetic is correct. The application could also identify:\par
+
+\begin{itemize}
+\item salary increases above a threshold without the required approval;
+\item requests approved by the same person who submitted them;
+\item backdated changes or changes entered after payroll cutoff;
+\item increases that place an employee outside the approved salary band;
+\item changes applied to inactive or terminated employees;
+\item multiple increases split into smaller amounts to avoid an approval threshold; and
+\item differences between the approved request and the amount actually sent to payroll.
+\end{itemize}
+
+These tests combine numbers with identities, roles, relationships, statuses, dates, policies, and transaction history.\par
+
+\section{Important design detail: transaction time is not effective time}
+
+Datomic records when a fact entered the database. A salary increase also has a business-effective date, which may be earlier or later. Store the effective date explicitly. This lets the application distinguish “recorded on July 20” from “effective on August 1” and audit both timelines.\par
+
+\section{Important design detail: model money carefully}
+
+\begin{itemize}
+\item Use exact decimal values, such as Datomic's decimal type and Clojure \texttt{BigDecimal} literals, rather than binary floating-point values.
+\item Store or reference the currency; the number \texttt{93,500} is incomplete without PHP, USD, or another currency.
+\item Define rounding, payroll-period, and percentage rules explicitly.
+\item Restrict access because salary information is sensitive personal data.
+\end{itemize}
+
+\textbf{In short:} Clojure and Datomic can model the entire salary-change decision, not only the salary number. The real value comes from combining numerical calculations with business meaning, relationships, authorization, and history.\par
+
+\end{document}

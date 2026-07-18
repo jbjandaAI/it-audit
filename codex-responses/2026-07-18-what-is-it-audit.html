@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A practical explanation of IT audit, the problems it addresses, and the value it provides to organizations.">
+  <title>What Is IT Audit?</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f4f7f9;
+      --surface: #ffffff;
+      --ink: #17252d;
+      --muted: #52636d;
+      --primary: #126178;
+      --primary-dark: #0c4657;
+      --soft: #eaf5f7;
+      --line: #d8e3e8;
+      --warm: #fff8e8;
+      --warm-line: #efdca9;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    main {
+      width: min(960px, calc(100% - 32px));
+      margin: 48px auto;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 20px 56px rgba(23, 37, 45, 0.09);
+    }
+
+    .hero {
+      padding: clamp(34px, 7vw, 72px);
+      background: linear-gradient(140deg, #0c4657 0%, #126178 66%, #1b7387 100%);
+      color: #ffffff;
+    }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      font-size: 0.78rem;
+      font-weight: 750;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.78;
+    }
+
+    h1,
+    h2,
+    h3 {
+      line-height: 1.25;
+    }
+
+    h1 {
+      max-width: 720px;
+      margin: 0;
+      font-size: clamp(2.3rem, 7vw, 4.3rem);
+      letter-spacing: -0.045em;
+    }
+
+    .hero p:last-child {
+      max-width: 720px;
+      margin: 18px 0 0;
+      color: rgba(255, 255, 255, 0.88);
+      font-size: clamp(1.05rem, 2.2vw, 1.25rem);
+    }
+
+    .content {
+      padding: clamp(30px, 6vw, 64px);
+    }
+
+    section + section {
+      margin-top: 50px;
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      color: var(--primary-dark);
+      font-size: clamp(1.55rem, 3vw, 2rem);
+      letter-spacing: -0.02em;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      color: var(--primary-dark);
+      font-size: 1.08rem;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    p + p {
+      margin-top: 14px;
+    }
+
+    .definition {
+      padding: 24px 26px;
+      background: var(--soft);
+      border-left: 5px solid var(--primary);
+      border-radius: 0 12px 12px 0;
+      font-size: 1.08rem;
+    }
+
+    .definition strong {
+      color: var(--primary-dark);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #ffffff;
+    }
+
+    .card p {
+      color: var(--muted);
+    }
+
+    .number {
+      display: inline-grid;
+      width: 32px;
+      height: 32px;
+      margin-bottom: 14px;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--soft);
+      color: var(--primary-dark);
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 1.3rem;
+    }
+
+    li {
+      padding-left: 0.35rem;
+    }
+
+    li + li {
+      margin-top: 10px;
+    }
+
+    li::marker {
+      color: var(--primary);
+    }
+
+    .process {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .step {
+      position: relative;
+      padding: 18px 14px;
+      background: var(--soft);
+      border-radius: 10px;
+      color: var(--primary-dark);
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .note {
+      padding: 23px 25px;
+      background: var(--warm);
+      border: 1px solid var(--warm-line);
+      border-radius: 12px;
+    }
+
+    .note h2 {
+      margin-bottom: 10px;
+      color: #684f12;
+      font-size: 1.2rem;
+    }
+
+    .summary {
+      padding-top: 26px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+    }
+
+    .summary strong {
+      color: var(--ink);
+    }
+
+    @media (max-width: 720px) {
+      main {
+        width: 100%;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      .grid,
+      .process {
+        grid-template-columns: 1fr;
+      }
+
+      section + section {
+        margin-top: 40px;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+
+      main {
+        width: 100%;
+        margin: 0;
+        border: 0;
+        box-shadow: none;
+      }
+
+      .hero {
+        background: #ffffff;
+        color: var(--ink);
+        border-bottom: 2px solid var(--primary);
+      }
+
+      .hero p:last-child {
+        color: var(--muted);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">A practical introduction</p>
+      <h1>What Is IT Audit?</h1>
+      <p>IT audit gives leaders evidence about whether technology is secure, reliable, well controlled, and aligned with the organization's goals.</p>
+    </header>
+
+    <div class="content">
+      <section aria-labelledby="definition-heading">
+        <h2 id="definition-heading">IT audit, simply explained</h2>
+        <div class="definition">
+          <strong>Information Technology (IT) audit</strong> is an independent, structured examination of an organization's technology, processes, data, and controls. Its purpose is to determine whether IT risks are being managed effectively and whether systems support the business safely and reliably.
+        </div>
+        <p style="margin-top: 18px;">An IT auditor does more than check technical settings. The auditor connects technology to business risk: Could operations stop? Could sensitive information be stolen? Could reports be inaccurate? Are important systems properly governed? The audit then uses evidence to answer those questions.</p>
+      </section>
+
+      <section aria-labelledby="examines-heading">
+        <h2 id="examines-heading">What does an IT audit examine?</h2>
+        <ul>
+          <li><strong>Governance:</strong> accountability, policies, decision-making, budgets, projects, and alignment between IT and business goals.</li>
+          <li><strong>Cybersecurity:</strong> identity and access management, network protection, secure configuration, vulnerability management, and incident response.</li>
+          <li><strong>Systems and data:</strong> application controls, data accuracy, privacy, databases, interfaces, backups, and change management.</li>
+          <li><strong>Operations and resilience:</strong> service availability, monitoring, capacity, business continuity, and disaster recovery.</li>
+          <li><strong>Third parties and cloud services:</strong> outsourced providers, contracts, service commitments, security responsibilities, and concentration risk.</li>
+          <li><strong>Compliance:</strong> adherence to applicable laws, regulations, contracts, standards, and internal policies.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="problems-heading">
+        <h2 id="problems-heading">What problems does IT audit address?</h2>
+        <div class="grid">
+          <article class="card">
+            <span class="number">1</span>
+            <h3>Unknown or underestimated risk</h3>
+            <p>Organizations may not see weaknesses until a breach, outage, loss, or regulatory issue occurs. IT audit identifies control gaps before they become major incidents.</p>
+          </article>
+
+          <article class="card">
+            <span class="number">2</span>
+            <h3>Unauthorized access and data loss</h3>
+            <p>Weak access controls can expose confidential data or allow improper transactions. Auditors test whether access is approved, limited, reviewed, and removed when no longer needed.</p>
+          </article>
+
+          <article class="card">
+            <span class="number">3</span>
+            <h3>Unreliable systems and information</h3>
+            <p>Faulty processing or uncontrolled changes can produce incorrect reports and business decisions. IT audit evaluates data integrity and the controls around system development and change.</p>
+          </article>
+
+          <article class="card">
+            <span class="number">4</span>
+            <h3>Operational disruption</h3>
+            <p>Technology failures can stop critical services. IT audit assesses backups, recovery capabilities, incident management, and whether resilience plans work in practice.</p>
+          </article>
+
+          <article class="card">
+            <span class="number">5</span>
+            <h3>Regulatory and contractual exposure</h3>
+            <p>Failure to meet obligations can result in penalties, legal disputes, and reputational damage. Auditors assess whether requirements are understood, implemented, and supported by evidence.</p>
+          </article>
+
+          <article class="card">
+            <span class="number">6</span>
+            <h3>Weak accountability and inefficient controls</h3>
+            <p>Unclear ownership creates gaps, while poorly designed controls add cost without reducing risk. IT audit clarifies responsibilities and recommends proportionate improvements.</p>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="process-heading">
+        <h2 id="process-heading">How an IT audit creates value</h2>
+        <p>A typical engagement follows a risk-based cycle:</p>
+        <div class="process" role="list" aria-label="IT audit process">
+          <div class="step" role="listitem">1. Identify risks and scope</div>
+          <div class="step" role="listitem">2. Test controls and evidence</div>
+          <div class="step" role="listitem">3. Report findings and actions</div>
+          <div class="step" role="listitem">4. Follow up remediation</div>
+        </div>
+        <p style="margin-top: 20px;">The outcome is practical assurance for the board and management: which controls work, which risks remain, who should act, and how urgently improvements are needed.</p>
+      </section>
+
+      <section class="note" aria-labelledby="limitation-heading">
+        <h2 id="limitation-heading">An important distinction</h2>
+        <p>IT audit does not operate systems, own risks, or guarantee that incidents will never happen. Management owns the controls and fixes. Audit independently evaluates them, challenges assumptions, and tracks whether agreed actions are completed.</p>
+      </section>
+
+      <section class="summary" aria-label="Summary">
+        <p><strong>In short:</strong> IT audit helps an organization trust its technology. It turns hidden technology risk into visible, prioritized, and actionable information so leaders can protect data, sustain operations, meet obligations, and make better decisions.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

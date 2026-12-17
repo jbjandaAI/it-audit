@@ -1,0 +1,276 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{tikz}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\definecolor{AuditGreen}{HTML}{285F4D}
+\definecolor{AuditDark}{HTML}{173F33}
+\definecolor{AuditBlue}{HTML}{315F78}
+\definecolor{AuditGold}{HTML}{9A7110}
+\definecolor{AuditRed}{HTML}{88433B}
+\definecolor{SoftGreen}{HTML}{EAF4EF}
+\definecolor{SoftBlue}{HTML}{EDF4F8}
+\definecolor{SoftGold}{HTML}{FFF7E4}
+\definecolor{SoftRed}{HTML}{FBEFED}
+\definecolor{LineGray}{HTML}{CAD6D0}
+\definecolor{TextGray}{HTML}{4E5E57}
+\definecolor{PageGray}{HTML}{F5F7F6}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=.76\paperwidth,ht=3ex,dp=1.2ex,leftskip=1em]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\color{TextGray}Audit Time Machine \textbullet\ MVP Walkthrough
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.24\paperwidth,ht=3ex,dp=1.2ex,rightskip=1em plus1fil]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\color{TextGray}\insertframenumber\,/\,\inserttotalframenumber
+    \end{beamercolorbox}%
+  }%
+}
+
+\setbeamercolor{normal text}{fg=AuditDark,bg=white}
+\setbeamercolor{frametitle}{fg=AuditDark,bg=white}
+\setbeamercolor{structure}{fg=AuditGreen}
+\setbeamercolor{itemize item}{fg=AuditGreen}
+\setbeamercolor{itemize subitem}{fg=AuditBlue}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamerfont{title}{size=\Huge,series=\bfseries}
+\setbeamerfont{subtitle}{size=\large}
+\setbeamertemplate{itemize item}{\raise0.15ex\hbox{\scriptsize$\blacktriangleright$}}
+\setbeamertemplate{itemize subitem}{\raise0.15ex\hbox{\tiny$\bullet$}}
+
+\newcommand{\pill}[2]{%
+  \tikz[baseline=(label.base)]\node[fill=#1,text=AuditDark,rounded corners=2.5mm,inner xsep=2.5mm,inner ysep=1mm] (label) {\scriptsize\bfseries #2};%
+}
+
+\newcommand{\status}[2]{%
+  \tikz[baseline=(label.base)]\node[draw=#1,fill=#1!10,rounded corners=2mm,inner xsep=2.4mm,inner ysep=1mm] (label) {\scriptsize\bfseries\color{#1} #2};%
+}
+
+\newcommand{\demostep}[3]{%
+  \begin{minipage}[t]{0.30\textwidth}
+    \begin{beamercolorbox}[rounded=true,sep=0.8em,wd=\linewidth]{block body}
+      {\color{AuditBlue}\small\bfseries #1}\par\vspace{0.35em}
+      {\color{AuditDark}\bfseries #2}\par\vspace{0.25em}
+      {\color{TextGray}\small #3}
+    \end{beamercolorbox}
+  \end{minipage}%
+}
+
+\title{Audit Time Machine}
+\subtitle{A short walkthrough of the working MVP}
+\author{Temporal evidence for IT audit decisions}
+\date{18 July 2026}
+
+\begin{document}
+
+% 1
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[AuditDark] (current page.south west) rectangle (current page.north east);
+    \fill[AuditGreen] ([xshift=0.68\paperwidth]current page.south west) rectangle (current page.north east);
+    \draw[SoftGreen,opacity=.18,line width=18pt] ([xshift=-1cm,yshift=-1cm]current page.north east) circle (2.8cm);
+    \draw[SoftGreen,opacity=.12,line width=10pt] ([xshift=-1cm,yshift=-1cm]current page.north east) circle (1.8cm);
+  \end{tikzpicture}
+  \vspace{0.7cm}
+  {\color{SoftGreen}\pill{SoftGreen}{MVP WALKTHROUGH}}\par\vspace{0.9cm}
+  {\color{white}\usebeamerfont{title}\inserttitle}\par\vspace{0.35cm}
+  {\color{white!82}\usebeamerfont{subtitle}\insertsubtitle}\par\vspace{1.1cm}
+  {\color{white!72}\large Why was a finding closed, based on which evidence,\par and what did the record look like at that moment?}
+\end{frame}
+
+% 2
+\begin{frame}{The user and the problem}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \begin{beamercolorbox}[rounded=true,sep=1em,wd=\linewidth]{block body}
+        \pill{SoftGreen}{USER}\par\vspace{0.65em}
+        {\Large\bfseries IT auditors and compliance reviewers}\par\vspace{0.6em}
+        {\color{TextGray}They must explain a decision months later---after the underlying record may have changed.}
+      \end{beamercolorbox}
+    \end{column}
+    \hfill
+    \begin{column}{0.50\textwidth}
+      \begin{beamercolorbox}[rounded=true,sep=1em,wd=\linewidth]{alertblock body}
+        \pill{SoftGold}{PROBLEM}\par\vspace{0.65em}
+        {\Large\bfseries Current state alone is not enough}\par\vspace{0.6em}
+        {\color{TextGray}A reopened finding can hide the exact evidence, scope, reviewer, and rationale that supported an earlier closure.}
+      \end{beamercolorbox}
+    \end{column}
+  \end{columns}
+  \vspace{0.7cm}
+  \begin{center}
+    \color{AuditDark}\large\bfseries The audit question is temporal: ``What was true when we decided?''
+  \end{center}
+\end{frame}
+
+% 3
+\begin{frame}{What the working MVP lets them do}
+  \begin{center}
+    \begin{tikzpicture}[node distance=5mm and 5mm]
+      \tikzset{
+        flowbox/.style={draw=LineGray,fill=PageGray,rounded corners=2mm,text width=2.08cm,minimum height=1.45cm,align=center,font=\small},
+        arrow/.style={-{Latex[length=2mm]},thick,draw=AuditGreen}
+      }
+      \node[flowbox] (create) {\textbf{Create}\\a finding};
+      \node[flowbox,right=of create] (evidence) {\textbf{Attach}\\scoped evidence};
+      \node[flowbox,right=of evidence] (close) {\textbf{Close}\\with rationale};
+      \node[flowbox,right=of close] (reopen) {\textbf{Reopen}\\with later evidence};
+      \node[flowbox,right=of reopen,draw=AuditBlue,fill=SoftBlue] (compare) {\textbf{Compare}\\now vs then};
+      \draw[arrow] (create) -- (evidence);
+      \draw[arrow] (evidence) -- (close);
+      \draw[arrow] (close) -- (reopen);
+      \draw[arrow] (reopen) -- (compare);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.75cm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item Record reviewer, reason, and declared scope
+        \item Link each decision to supporting evidence
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item Reconstruct a finding as of a transaction
+        \item Inspect the complete ordered status history
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 4
+\begin{frame}{Walkthrough, part 1: establish the closure}
+  \demostep{01}{Create F-001}{High-severity finding: a former contractor still has repository administrator access.}
+  \hfill
+  \demostep{02}{Add E-001}{Record the removal evidence, collection time, and the repository it covers.}
+  \hfill
+  \demostep{03}{Close the finding}{Select E-001 and record the reviewer, reason, and declared scope.}
+
+  \vspace{0.65cm}
+  \begin{beamercolorbox}[rounded=true,sep=0.85em,wd=\linewidth]{example text}
+    \textbf{Result:} the app redirects to a comparison URL whose final number is the Datomic closure transaction basis.
+  \end{beamercolorbox}
+\end{frame}
+
+% 5
+\begin{frame}{Walkthrough, part 2: reality changes}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \begin{beamercolorbox}[rounded=true,sep=1em,wd=\linewidth]{block body}
+        \status{AuditGreen}{CLOSED}\par\vspace{0.7em}
+        {\bfseries At the closure transaction}\par\vspace{0.3em}
+        E-001 showed that access to the first repository had been removed.
+      \end{beamercolorbox}
+    \end{column}
+    \begin{column}{0.06\textwidth}
+      \vspace{1.2cm}\centering{\color{AuditBlue}\Large$\longrightarrow$}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{beamercolorbox}[rounded=true,sep=1em,wd=\linewidth]{alertblock body}
+        \status{AuditRed}{REOPENED}\par\vspace{0.7em}
+        {\bfseries After later evidence}\par\vspace{0.3em}
+        E-002 reveals access to a second repository, so the reviewer reopens F-001.
+      \end{beamercolorbox}
+    \end{column}
+  \end{columns}
+  \vspace{0.75cm}
+  \begin{center}
+    \Large\bfseries Both views are truthful---they answer different points in time.
+  \end{center}
+\end{frame}
+
+% 6
+\begin{frame}{The MVP's visible proof: now versus then}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{beamercolorbox}[rounded=true,sep=0.9em,wd=\linewidth]{alertblock body}
+        {\color{AuditRed}\small\bfseries CURRENT}\par\vspace{0.35em}
+        {\Large\bfseries F-001: Reopened}\par\vspace{0.55em}
+        \begin{tabular}{@{}ll@{}}
+          Evidence & E-001, E-002 \\
+          Reason & Access remains elsewhere \\
+          Scope & Two repositories
+        \end{tabular}
+      \end{beamercolorbox}
+    \end{column}
+    \hfill
+    \begin{column}{0.48\textwidth}
+      \begin{beamercolorbox}[rounded=true,sep=0.9em,wd=\linewidth]{block body}
+        {\color{AuditGreen}\small\bfseries AS OF CLOSURE}\par\vspace{0.35em}
+        {\Large\bfseries F-001: Closed}\par\vspace{0.55em}
+        \begin{tabular}{@{}ll@{}}
+          Evidence & E-001 \\
+          Reason & Account removed \\
+          Scope & First repository
+        \end{tabular}
+      \end{beamercolorbox}
+    \end{column}
+  \end{columns}
+  \vspace{0.65cm}
+  \begin{center}
+    \pill{SoftBlue}{FULL HISTORY}\quad Assertions and retractions show how the status changed, by whom, and when.
+  \end{center}
+\end{frame}
+
+% 7
+\begin{frame}{How it stays small}
+  \begin{center}
+    \begin{tikzpicture}[node distance=8mm and 10mm]
+      \tikzset{
+        box/.style={draw=AuditGreen,fill=SoftGreen,rounded corners=2mm,text width=2.65cm,minimum height=1.25cm,align=center},
+        store/.style={draw=AuditBlue,fill=SoftBlue,cylinder,shape border rotate=90,aspect=.25,text width=2.6cm,minimum height=1.45cm,align=center},
+        flow/.style={-{Latex[length=2mm]},thick,draw=TextGray}
+      }
+      \node[box] (browser) {Browser\\server-rendered UI};
+      \node[box,right=of browser] (web) {Ring + Reitit\\HTTP handlers};
+      \node[box,right=of web] (domain) {Clojure\\domain rules};
+      \node[store,below=of web] (datomic) {Datomic Local\\facts + history};
+      \node[store,below=of domain] (files) {Local evidence\\files + SHA-256};
+      \draw[flow] (browser) -- (web);
+      \draw[flow] (web) -- (domain);
+      \draw[flow] (web) -- (datomic);
+      \draw[flow] (web) -- (files);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.25cm}
+  \begin{center}
+    One JVM process \textbullet\ no frontend framework \textbullet\ Datomic is the source of truth
+  \end{center}
+\end{frame}
+
+% 8
+\begin{frame}{MVP outcome and boundary}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      {\Large\bfseries What the prototype proves}\par\vspace{0.5em}
+      \begin{itemize}
+        \item An audit decision can remain explainable after the current state changes.
+        \item Evidence, scope, reviewer, rationale, and transaction time can be viewed together.
+        \item No custom audit-log table is required for the demonstrated history.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{beamercolorbox}[rounded=true,sep=1em,wd=\linewidth]{alertblock body}
+        \pill{SoftGold}{PROTOTYPE BOUNDARY}\par\vspace{0.55em}
+        This is a local learning MVP, not a production GRC platform. It does not provide authentication, authorization, WORM evidence storage, or multi-tenancy.
+      \end{beamercolorbox}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{beamercolorbox}[rounded=true,sep=0.75em,wd=\linewidth]{example text}
+    \centering\large\bfseries Demo: \href{http://127.0.0.1:8080/findings}{http://127.0.0.1:8080/findings}
+  \end{beamercolorbox}
+\end{frame}
+
+\end{document}

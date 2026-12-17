@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Copy-friendly speaker script for the Audit Time Machine MVP walkthrough.">
+  <title>Audit Time Machine — MVP Presentation Script</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f5f7f6;
+      --surface: #ffffff;
+      --ink: #173f33;
+      --muted: #4e5e57;
+      --green: #285f4d;
+      --blue: #315f78;
+      --soft-green: #eaf4ef;
+      --soft-blue: #edf4f8;
+      --soft-gold: #fff7e4;
+      --line: #cad6d0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.65;
+    }
+
+    main {
+      width: min(980px, calc(100% - 32px));
+      margin: 40px auto;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 18px 50px rgba(23, 63, 51, 0.09);
+    }
+
+    header {
+      padding: clamp(34px, 6vw, 64px);
+      color: white;
+      background: linear-gradient(135deg, #173f33, #285f4d);
+    }
+
+    header p { max-width: 720px; color: rgba(255, 255, 255, 0.82); }
+    h1 { margin: 0 0 12px; font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.1; }
+    h2 { margin: 0 0 8px; line-height: 1.25; }
+    p { margin: 0; }
+    p + p { margin-top: 12px; }
+
+    .content { padding: clamp(26px, 5vw, 54px); }
+
+    .note {
+      margin-bottom: 28px;
+      padding: 18px 20px;
+      background: var(--soft-gold);
+      border: 1px solid #ead8aa;
+      border-radius: 12px;
+      color: #624b12;
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 34px;
+    }
+
+    nav a {
+      padding: 7px 11px;
+      background: var(--soft-green);
+      border-radius: 999px;
+      color: var(--green);
+      font-size: 0.86rem;
+      font-weight: 750;
+      text-decoration: none;
+    }
+
+    section {
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+
+    section + section { margin-top: 18px; }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin-bottom: 14px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 650;
+    }
+
+    .cue {
+      margin-bottom: 14px;
+      padding: 11px 14px;
+      background: var(--soft-blue);
+      border-left: 4px solid var(--blue);
+      color: #294d60;
+    }
+
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 180px;
+      resize: vertical;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fbfcfb;
+      color: #1d3029;
+      font: 1rem/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .short textarea { min-height: 145px; }
+    .long textarea { min-height: 235px; }
+
+    footer {
+      padding: 24px clamp(26px, 5vw, 54px);
+      background: #f0f4f2;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    code {
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: var(--soft-green);
+      color: var(--green);
+    }
+
+    @media (max-width: 640px) {
+      main { width: min(100% - 18px, 980px); margin: 9px auto; border-radius: 12px; }
+      section { padding: 17px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Audit Time Machine</h1>
+      <p>A copy-friendly speaker script for an approximately four-minute walkthrough of the working MVP.</p>
+    </header>
+
+    <div class="content">
+      <div class="note">
+        <strong>How to use:</strong> each slide’s narration is in a read-only text box. Click inside a box, press Ctrl+A (or Cmd+A), then copy. The blue cue above it tells you what to show or do.
+      </div>
+
+      <nav aria-label="Slide links">
+        <a href="#slide-1">1. Opening</a>
+        <a href="#slide-2">2. Problem</a>
+        <a href="#slide-3">3. MVP</a>
+        <a href="#slide-4">4. Closure</a>
+        <a href="#slide-5">5. Reopen</a>
+        <a href="#slide-6">6. Compare</a>
+        <a href="#slide-7">7. Architecture</a>
+        <a href="#slide-8">8. Close</a>
+      </nav>
+
+      <section id="slide-1" class="short">
+        <h2>Slide 1 — Audit Time Machine</h2>
+        <div class="meta"><span>Target: 25 seconds</span><span>Purpose: opening</span></div>
+        <div class="cue"><strong>Presenter cue:</strong> Start on the title slide. Do not open the application yet.</div>
+        <textarea readonly aria-label="Script for slide 1">Hello. This is Audit Time Machine, a small working MVP for temporal IT audit records.
+
+It answers one focused question: why was a finding closed, which evidence supported that decision, and what did the record look like at that exact moment?</textarea>
+      </section>
+
+      <section id="slide-2">
+        <h2>Slide 2 — The user and the problem</h2>
+        <div class="meta"><span>Target: 35 seconds</span><span>Purpose: user need</span></div>
+        <div class="cue"><strong>Presenter cue:</strong> Point first to “User,” then to “Problem.”</div>
+        <textarea readonly aria-label="Script for slide 2">The primary users are IT auditors and compliance reviewers. They often need to explain an old decision months later, after the underlying record has changed.
+
+The problem is that a current-state database only tells us what is true now. If a closed finding is later reopened, the current record may no longer clearly show the evidence, reviewer, rationale, and scope that justified the original closure.
+
+So the real audit question is temporal: what was true when we made the decision?</textarea>
+      </section>
+
+      <section id="slide-3">
+        <h2>Slide 3 — What the working MVP lets them do</h2>
+        <div class="meta"><span>Target: 35 seconds</span><span>Purpose: product overview</span></div>
+        <div class="cue"><strong>Presenter cue:</strong> Follow the five steps from left to right.</div>
+        <textarea readonly aria-label="Script for slide 3">The MVP supports one complete audit workflow.
+
+A user creates a finding, attaches scoped evidence, and closes the finding with a reviewer, reason, and declared scope. If later evidence changes the conclusion, the user can reopen it.
+
+The key capability is comparison: the application shows the current record beside the record as it existed at the closure transaction. It also exposes the complete ordered status history.</textarea>
+      </section>
+
+      <section id="slide-4" class="long">
+        <h2>Slide 4 — Walkthrough, part 1: establish the closure</h2>
+        <div class="meta"><span>Target: 55 seconds</span><span>Purpose: live demo</span></div>
+        <div class="cue"><strong>Live-demo cue:</strong> Switch to <code>http://127.0.0.1:8080/findings</code>. Create F-001, add E-001, then close the finding.</div>
+        <textarea readonly aria-label="Script for slide 4">Let’s walk through the scenario in the application.
+
+First, I create F-001: a high-severity finding that a former contractor still has administrator access to a source-code repository.
+
+Next, I add E-001. This evidence says the contractor account was removed. I also record when it was collected and the repository covered by its scope. A file is optional, but when one is uploaded the application records its SHA-256 hash.
+
+Now I close the finding. Closure requires supporting evidence, a reviewer, a reason, and a declared scope. After the transaction commits, the application opens a comparison URL. The final number in that URL is the Datomic transaction basis for this closure.</textarea>
+      </section>
+
+      <section id="slide-5" class="long">
+        <h2>Slide 5 — Walkthrough, part 2: reality changes</h2>
+        <div class="meta"><span>Target: 45 seconds</span><span>Purpose: live demo</span></div>
+        <div class="cue"><strong>Live-demo cue:</strong> Add E-002 for a second repository, then reopen F-001 using E-002.</div>
+        <textarea readonly aria-label="Script for slide 5">Now reality changes.
+
+I add E-002, which shows that the former contractor still has access to a second repository. I then reopen F-001, linking the later evidence and recording the reviewer’s reason and scope.
+
+The current status is now Reopened. That is truthful today. But the earlier Closed status was also truthful within the evidence and scope known at the closure transaction.
+
+The MVP preserves both answers without overwriting the earlier explanation.</textarea>
+      </section>
+
+      <section id="slide-6" class="long">
+        <h2>Slide 6 — The visible proof: now versus then</h2>
+        <div class="meta"><span>Target: 50 seconds</span><span>Purpose: demonstrate the differentiator</span></div>
+        <div class="cue"><strong>Live-demo cue:</strong> Return to the saved comparison URL, then open “Full history.”</div>
+        <textarea readonly aria-label="Script for slide 6">This comparison is the visible proof of the MVP.
+
+On the left, the current record says F-001 is Reopened because access remains in the second repository. On the right, the as-of view reconstructs F-001 as Closed using the evidence and scope available when the closure was recorded.
+
+The saved URL still produces the same historical answer even after later transactions.
+
+The Full history view then shows the ordered status assertions and retractions, including the command, actor, and transaction time. Together, these views explain not only what changed, but why the answers differ.</textarea>
+      </section>
+
+      <section id="slide-7">
+        <h2>Slide 7 — How it stays small</h2>
+        <div class="meta"><span>Target: 35 seconds</span><span>Purpose: technical summary</span></div>
+        <div class="cue"><strong>Presenter cue:</strong> Return to the slides and trace the architecture from browser to storage.</div>
+        <textarea readonly aria-label="Script for slide 7">The implementation is intentionally small.
+
+It runs as one Clojure JVM process. Ring and Reitit handle HTTP, the pages are server-rendered, and pure Clojure functions enforce the transition rules.
+
+Datomic Local stores facts, relationships, transactions, and queryable history. Optional evidence files are stored locally under generated names, while their metadata and SHA-256 hashes are recorded in Datomic.
+
+There is no JavaScript framework, separate API service, or custom audit-log table.</textarea>
+      </section>
+
+      <section id="slide-8">
+        <h2>Slide 8 — MVP outcome and boundary</h2>
+        <div class="meta"><span>Target: 35 seconds</span><span>Purpose: conclusion</span></div>
+        <div class="cue"><strong>Presenter cue:</strong> Finish with the outcome, then acknowledge the prototype boundary.</div>
+        <textarea readonly aria-label="Script for slide 8">The MVP proves that an audit decision can remain explainable even after the current state changes. Evidence, reviewer, rationale, scope, and transaction time stay connected, and the user can reproduce the record seen at closure.
+
+This is deliberately a local learning prototype, not a production GRC platform. It does not claim authentication, authorization, multi-tenancy, or tamper-proof evidence retention.
+
+Its value is focused and demonstrable: it lets an auditor answer what was known, what was decided, and why—at a specific point in time. Thank you.</textarea>
+      </section>
+    </div>
+
+    <footer>
+      Deck companion for <code>2026-07-18-audit-time-machine-mvp-walkthrough.pdf</code>. Total target presentation time: approximately four minutes.
+    </footer>
+  </main>
+</body>
+</html>
